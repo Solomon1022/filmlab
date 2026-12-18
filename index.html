@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#EDE1C8">
+<meta name="description" content="Filmlab 胶片暗房：照片条拼版 + 图片编辑（拍立得相纸、胶片滤镜叠加、基础调节）">
+<title>Filmlab 胶片暗房 · 照片条拼版与胶片滤镜</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=ZCOOL+XiaoWei&family=Special+Elite&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="grain"></div>
+
+<!-- ==================== 顶部导航 ==================== -->
+<header class="topnav">
+  <div class="tn-inner">
+    <button class="tn-brand" data-action="nav-home">
+      <span class="film"></span>
+      <span class="tn-name font-brand">老相馆</span>
+      <span class="tn-en font-type">FILMLAB</span>
+    </button>
+    <nav class="tn-nav">
+      <button class="nav-btn sel" data-view="view-home" data-action="nav-home">首页</button>
+      <button class="nav-btn" data-view="view-booth" data-action="nav-booth">照片条</button>
+      <button class="nav-btn" data-view="view-editor" data-action="nav-editor">图片编辑</button>
+    </nav>
+  </div>
+</header>
+
+<main id="app">
+
+  <!-- ==================== 首页 ==================== -->
+  <section class="view active" id="view-home">
+    <div class="wrap">
+      <header class="hero">
+        <div class="film"></div>
+        <h1 class="font-brand">胶片暗房</h1>
+        <div class="sub font-type">FILMLAB · PHOTO BOOTH &amp; EDITOR</div>
+        <div class="slogan">拍照拼版 · 拍立得相纸 · 胶片滤镜叠加 · 一键出片</div>
+      </header>
+
+      <div class="src-row home-cards">
+        <div class="src-card" data-action="nav-booth">
+          <span class="ico">📸</span>
+          <div class="st">照片条拼版</div>
+          <div class="sd">摄像头或相册连拍 2~8 张<br>六种布局 · 相纸配色 · 贴纸装饰</div>
+        </div>
+        <div class="src-card" data-action="nav-editor">
+          <span class="ico">🎞️</span>
+          <div class="st">图片编辑</div>
+          <div class="sd">拍立得 / 撕拉片 / 135 胶卷相纸<br>24 款胶片滤镜叠加 · 基础调节</div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-head">
+          <h2 class="font-brand">功能一览</h2>
+          <span class="en font-type">FEATURES</span>
+        </div>
+        <div class="feat-grid">
+          <div class="feat"><span>🖼️</span><b>12 款相纸边框</b><i>拍立得 · 撕拉片 · 135/120 胶卷 · 暗房 · 电影放映</i></div>
+          <div class="feat"><span>🎨</span><b>24 款胶片滤镜</b><i>富士 · 柯达 · 理光 · 青橙电影 · 港风 · 日系</i></div>
+          <div class="feat"><span>📐</span><b>滤镜可叠加</b><i>多层叠加，每层独立调节强度</i></div>
+          <div class="feat"><span>⚙️</span><b>九项基础调节</b><i>亮度 · 对比度 · 色温 · 色调 · 褪色 · 颗粒 · 暗角</i></div>
+          <div class="feat"><span>✨</span><b>贴纸装饰</b><i>手绘 · 表情 · 文字，自由拖动缩放</i></div>
+          <div class="feat"><span>⬇️</span><b>高清导出</b><i>全部本地处理，不上传服务器，隐私安全</i></div>
+        </div>
+      </div>
+
+      <div class="foot-note font-type">FILM PHOTO BOOTH · EST. 1998 · MEMORIES IN FILM</div>
+    </div>
+  </section>
+
+  <!-- ==================== 照片条拼版 ==================== -->
+  <section class="view" id="view-booth">
+    <div class="wrap">
+
+      <!-- 拼版首页 -->
+      <div class="bview active" id="b-setup">
+        <div class="sec">
+          <div class="sec-head">
+            <h2 class="font-brand">选择布局</h2>
+            <span class="en font-type">LAYOUT</span>
+            <span class="note" id="layout-note"></span>
+          </div>
+          <div class="hscroll" id="layout-cards"></div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-head">
+            <h2 class="font-brand">相纸颜色</h2>
+            <span class="en font-type">PAPER</span>
+          </div>
+          <div class="hscroll" id="frame-chips"></div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-head">
+            <h2 class="font-brand">照片来源</h2>
+            <span class="en font-type">SOURCE</span>
+          </div>
+          <div class="src-row">
+            <div class="src-card" data-action="source-camera">
+              <span class="ico">📷</span>
+              <div class="st">相机拍摄</div>
+              <div class="sd">倒计时 3·2·1<br>连拍出片，可重拍单张</div>
+            </div>
+            <div class="src-card" data-action="source-upload">
+              <span class="ico">🖼️</span>
+              <div class="st">上传照片</div>
+              <div class="sd">从相册选图<br>自动裁成 2:3</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 拍摄 -->
+      <div class="bview" id="b-capture">
+        <div class="topbar">
+          <button class="btn btn-back" data-action="back-capture">←</button>
+          <div class="t-title" id="cap-title">准备拍摄</div>
+        </div>
+
+        <div class="cap-frame" id="cap-frame">
+          <video id="video" autoplay playsinline muted></video>
+          <div class="vdark"></div>
+          <div class="corner c1"></div><div class="corner c2"></div>
+          <div class="corner c3"></div><div class="corner c4"></div>
+          <div id="countdown"><span class="num">3</span></div>
+          <div id="flash"></div>
+          <div class="cam-error" id="cam-error" style="display:none">
+            <span class="emoji">🎞️</span>
+            <p id="cam-error-msg">无法打开相机</p>
+            <button class="btn btn-sm" data-action="retry-camera">重试</button>
+            <button class="btn btn-sm" data-action="switch-upload" style="margin-left:8px">改用上传</button>
+          </div>
+        </div>
+
+        <div class="cap-meta"><span class="p-label">第 <b id="cap-count">1</b> 张 · 共 <b id="cap-total">4</b> 张</span></div>
+        <div class="dots" id="cap-dots"></div>
+
+        <div class="cap-ctrl">
+          <div class="cap-side">
+            <button class="btn btn-back" style="width:44px;height:44px;padding:0" data-action="retake" title="重拍上一张">↺</button>
+            <button class="btn btn-back" style="width:44px;height:44px;padding:0" data-action="toggle-mirror" id="mirror-btn" title="镜像照片">⇋</button>
+          </div>
+          <button class="shutter" id="shutter" data-action="shutter"></button>
+          <div class="cap-side">
+            <button class="btn btn-back" style="width:44px;height:44px;padding:0" data-action="flip-cam" id="flip-btn" title="切换前后镜头">⟲</button>
+            <button class="btn btn-back" style="width:44px;height:44px;padding:0" data-action="cap-done" id="cap-done" title="完成">✓</button>
+          </div>
+        </div>
+        <div style="text-align:center;font-size:12px;color:rgba(58,42,28,.5)">提示：预览为镜像，照片默认保存真实方向</div>
+      </div>
+
+      <!-- 上传 -->
+      <div class="bview" id="b-upload">
+        <div class="topbar">
+          <button class="btn btn-back" data-action="back-upload">←</button>
+          <div class="t-title">上传照片</div>
+        </div>
+
+        <div class="drop" id="drop-zone" data-action="open-file">
+          <span class="ico">🗂️</span>
+          <div class="st">点击选择 或 拖拽照片到这里</div>
+          <div class="sd">支持多选 · 自动裁剪为 2:3 竖版 · 布局需要 <b id="up-need">4</b> 张</div>
+        </div>
+        <input type="file" id="file-input" accept="image/*" multiple hidden>
+        <input type="file" id="replace-input" accept="image/*" hidden>
+
+        <div class="thumbs" id="thumbs"></div>
+        <div class="up-meta" id="up-meta" style="display:none">已选 <b id="up-have">0</b> 张</div>
+
+        <div class="actions">
+          <button class="btn btn-primary btn-lg" id="up-done" data-action="up-done" disabled>拼版出片 →</button>
+        </div>
+      </div>
+
+      <!-- 拼版编辑 -->
+      <div class="bview" id="b-edit">
+        <div class="topbar">
+          <button class="btn btn-back" data-action="back-edit">←</button>
+          <div class="t-title">预览与编辑照片条</div>
+        </div>
+
+        <div class="edit-grid">
+          <div class="stage">
+            <div class="stage-inner">
+              <canvas id="stripCanvas"></canvas>
+              <div class="stage-tip">贴纸可拖动 · 点中可调整大小或删除</div>
+            </div>
+          </div>
+
+          <div class="edit-tools">
+            <div class="card">
+              <div class="tabs">
+                <button class="tab sel" data-action="tab-layout">布局</button>
+                <button class="tab" data-action="tab-frame">相纸</button>
+                <button class="tab" data-action="tab-sticker">贴纸</button>
+              </div>
+
+              <div id="panel-layout">
+                <div class="hscroll" id="edit-layout-cards"></div>
+              </div>
+
+              <div id="panel-frame" style="display:none">
+                <div class="hscroll" id="edit-frame-chips"></div>
+              </div>
+
+              <div id="panel-sticker" style="display:none">
+                <div class="cats" id="sticker-cats"></div>
+                <div class="sticker-grid" id="sticker-grid"></div>
+                <div class="selbar" id="selbar" style="display:none">
+                  <span class="lbl">大小</span>
+                  <input type="range" id="sticker-size" min="36" max="300" step="2" value="110">
+                  <button class="btn btn-sm" data-action="del-sticker">删除</button>
+                  <button class="btn btn-sm btn-ghost" data-action="clear-stickers">清空</button>
+                </div>
+              </div>
+
+              <div class="toggles">
+                <label class="toggle"><input type="checkbox" id="tg-header" checked><span class="sw"></span>页眉日期</label>
+                <label class="toggle"><input type="checkbox" id="tg-grain" checked><span class="sw"></span>胶片颗粒</label>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button class="btn btn-primary btn-lg" data-action="download">⬇ 下载照片条</button>
+              <div style="display:flex;gap:10px">
+                <button class="btn btn-ghost" style="flex:1" data-action="add-more-camera" id="btn-add-more-camera">📷 补拍</button>
+                <button class="btn btn-ghost" style="flex:1" data-action="add-more-upload">🖼️ 补传</button>
+                <button class="btn btn-ghost" style="flex:1" data-action="reset-all">↺ 重拍</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ==================== 图片编辑 ==================== -->
+  <section class="view" id="view-editor">
+    <div class="ed-wrap">
+      <div class="ed-stage" id="ed-stage">
+        <div class="ed-drop" id="ed-drop" data-action="ed-open">
+          <span class="ico">🖼️</span>
+          <div class="st">点击选择 或 拖拽图片到此处</div>
+          <div class="sd">支持 JPG / PNG / WebP · 超大图自动压缩 · 全程本地处理</div>
+        </div>
+        <canvas id="ed-canvas"></canvas>
+      </div>
+
+      <div class="ed-tools">
+        <div class="card">
+          <div class="tabs">
+            <button class="tab sel" data-action="ed-tab-filter">滤镜</button>
+            <button class="tab" data-action="ed-tab-adjust">调节</button>
+            <button class="tab" data-action="ed-tab-frame">相纸</button>
+            <button class="tab" data-action="ed-tab-sticker">贴纸</button>
+          </div>
+
+          <!-- 滤镜面板 -->
+          <div id="ed-panel-filter">
+            <div class="cats" id="ed-brands"></div>
+            <div class="ed-stack" id="ed-stack"></div>
+            <div class="ed-filter-grid" id="ed-filter-grid"></div>
+          </div>
+
+          <!-- 调节面板 -->
+          <div id="ed-panel-adjust" style="display:none">
+            <div id="ed-adj-rows"></div>
+            <div class="ed-quick">
+              <button class="btn btn-sm" data-action="ed-rot">⟳ 旋转90°</button>
+              <button class="btn btn-sm" data-action="ed-flip-h">⇋ 水平翻转</button>
+              <button class="btn btn-sm" data-action="ed-flip-v">⇵ 垂直翻转</button>
+              <button class="btn btn-sm btn-ghost" data-action="ed-reset-adj">重置全部</button>
+            </div>
+          </div>
+
+          <!-- 相纸面板 -->
+          <div id="ed-panel-frame" style="display:none">
+            <div class="ed-frame-grid" id="ed-frame-grid"></div>
+            <div class="ed-frame-opts" id="ed-frame-opts">
+              <div class="adj-row">
+                <label>边框粗细</label>
+                <input type="range" id="ed-frame-border" min="0" max="60" step="1" value="0">
+                <span class="adj-val" id="ed-border-val">0</span>
+              </div>
+              <div class="ed-caption-row" id="ed-caption-row">
+                <label class="toggle"><input type="checkbox" id="ed-caption" checked><span class="sw"></span>底部文字</label>
+                <input type="text" id="ed-caption-text" placeholder="自定义文字（留空用默认）" maxlength="30">
+              </div>
+            </div>
+          </div>
+
+          <!-- 贴纸面板 -->
+          <div id="ed-panel-sticker" style="display:none">
+            <div class="cats" id="ed-sticker-cats"></div>
+            <div class="sticker-grid" id="ed-sticker-grid"></div>
+            <div class="selbar" id="ed-selbar" style="display:none">
+              <span class="lbl">大小</span>
+              <input type="range" id="ed-sticker-size" min="40" max="500" step="2" value="150">
+              <button class="btn btn-sm" data-action="ed-del-sticker">删除</button>
+              <button class="btn btn-sm btn-ghost" data-action="ed-clear-stickers">清空</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ed-actions">
+          <button class="btn btn-primary btn-lg" data-action="ed-download">⬇ 导出 PNG</button>
+          <div class="ed-actions-row">
+            <button class="btn btn-ghost" data-action="ed-open" id="ed-open-btn">📂 打开图片</button>
+            <button class="btn btn-ghost" id="ed-compare">👁 按住对比原图</button>
+            <span class="ed-info" id="ed-info"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <input type="file" id="ed-file" accept="image/*" hidden>
+  </section>
+
+</main>
+
+<div id="toast"></div>
+<div id="modal-root"></div>
+
+<script src="js/data.js"></script>
+<script src="js/util.js"></script>
+<script src="js/booth.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
