@@ -1,12 +1,13 @@
 /* ==================== Filmlab · 照片条拼版模块 ==================== */
 window.Booth = (function(){
   const $ = Util.$, $$ = Util.$$;
-  const { LAYOUTS, FRAMES, DOODLES, DOODLE_COLORS, EMOJIS, TEXTS } = DATA;
+  const { LAYOUTS, FRAMES, FILTER_PRESETS, DOODLES, DOODLE_COLORS, EMOJIS, TEXTS } = DATA;
 
   const state = {
     layout:'4v', frame:'cream',
     photos:[], stickers:[], selectedId:null, stickerSeq:1,
     custom:{ count:4, w:2, h:3, open:false },
+    filterId:'none',
     paperMargin:62, paperGap:58, paperRadius:12,
     headerTitle:'FILMLAB', footerOn:true, footerText:'FILMLAB · FILM & PHOTO',
     headerOn:true, grainOn:true,
@@ -17,6 +18,54 @@ window.Booth = (function(){
 
   const t = (key, vars) => I18N.t(key, vars);
   const frameOf = id => FRAMES.find(f => f.id === id);
+  const filterOf = id => FILTER_PRESETS.find(f => f.id === id);
+  const imageCache = new Map();
+  let composeRaf = 0;
+  function presetCss(f){
+    if(!f) return '';
+    const N = {br:1,ct:1,sa:1,se:0,hu:0,gr:0,bl:0};
+    const c = { ...N, ...(f.css || {}) };
+    const parts = [];
+    if(Math.abs(c.br-1)>0.001) parts.push(`brightness(${c.br.toFixed(3)})`);
+    if(Math.abs(c.ct-1)>0.001) parts.push(`contrast(${c.ct.toFixed(3)})`);
+    if(Math.abs(c.sa-1)>0.001) parts.push(`saturate(${c.sa.toFixed(3)})`);
+    if(c.se>0.001) parts.push(`sepia(${c.se.toFixed(3)})`);
+    if(Math.abs(c.hu)>0.01) parts.push(`hue-rotate(${c.hu.toFixed(1)}deg)`);
+    if(c.gr>0.001) parts.push(`grayscale(${c.gr.toFixed(3)})`);
+    if(c.bl>0.02) parts.push(`blur(${c.bl.toFixed(2)}px)`);
+    return parts.join(' ');
+  }
+  function cachedImage(src){
+    let entry = imageCache.get(src);
+    if(!entry){
+      const img = new Image();
+      entry = { img, ready:false, waiters:[] };
+      img.onload = () => {
+        entry.ready = true;
+        entry.waiters.splice(0).forEach(resolve => resolve(img));
+        if(state.sub === 'b-edit') scheduleCompose();
+      };
+      img.onerror = () => {
+        entry.waiters.splice(0).forEach(resolve => resolve(null));
+      };
+      img.src = src;
+      imageCache.set(src, entry);
+    }
+    return entry.ready ? entry.img : null;
+  }
+  function waitForImage(src){
+    const img = cachedImage(src);
+    if(img) return Promise.resolve(img);
+    const entry = imageCache.get(src);
+    return new Promise(resolve => entry.waiters.push(resolve));
+  }
+  function scheduleCompose(){
+    if(composeRaf) return;
+    composeRaf = requestAnimationFrame(() => {
+      composeRaf = 0;
+      composeStrip();
+    });
+  }
   function photoRatio(){
     if(state.layout !== 'custom') return 2/3;
     let w = Util.clamp(Math.round(+state.custom.w || 2), 1, 20);
@@ -68,6 +117,11 @@ window.Booth = (function(){
   function showSub(id){
     state.sub = id;
     $$('.bview').forEach(v => v.classList.toggle('active', v.id === id));
+    $('#view-booth').classList.toggle('capturing', id === 'b-capture');
+    if(id === 'b-capture'){
+      syncCaptureAspect();
+      syncLiveFilter();
+    }
     window.scrollTo(0, 0);
   }
   function enter(){
@@ -107,6 +161,8 @@ window.Booth = (function(){
   function composeStrip(cv = $('#stripCanvas'), showSelection = true){
     const g = geometry();
     const fr = frameOf(state.frame);
+    const activeFilter = filterOf(state.filterId);
+    const activeCss = presetCss(activeFilter);
     if(!cv) return;
     cv.width = g.W; cv.height = g.H;
     const ctx = cv.getContext('2d');
@@ -126,16 +182,25 @@ window.Booth = (function(){
       const x = rowX + c*(g.cellW+g.G);
       const y = g.M + g.headerH + r*(g.cellH+g.G);
       const dataURL = state.photos[idx];
-        if(dataURL){
-          const img = new Image();
-          img.src = dataURL;
-          if(img.complete && img.naturalWidth){
-            ctx.save();
-            Util.rr(ctx, x, y, g.cellW, g.cellH, state.paperRadius);
-            ctx.clip();
-            ctx.drawImage(img, x, y, g.cellW, g.cellH);
-            ctx.restore();
+      const img = dataURL ? cachedImage(dataURL) : null;
+        if(img){
+          ctx.save();
+          Util.rr(ctx, x, y, g.cellW, g.cellH, state.paperRadius);
+          ctx.clip();
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          if(activeCss) ctx.filter = activeCss;
+          ctx.drawImage(img, x, y, g.cellW, g.cellH);
+          ctx.filter = 'none';
+          if(activeFilter){
+            (activeFilter.ov || []).forEach(o => {
+              ctx.globalCompositeOperation = o.m;
+              ctx.globalAlpha = o.a;
+              ctx.fillStyle = o.c;
+              ctx.fillRect(x, y, g.cellW, g.cellH);
+            });
           }
+          ctx.restore();
         } else {
           ctx.save();
           Util.rr(ctx, x, y, g.cellW, g.cellH, state.paperRadius);
@@ -287,17 +352,48 @@ window.Booth = (function(){
       <span class="fname">${I18N.frameName(f.id, f.name)}</span>
     </button>`;
   }
+  function boothFilterCardHTML(f){
+    const on = state.filterId === (f ? f.id : 'none');
+    const id = f ? f.id : 'none';
+    const name = f ? I18N.filterName(f.id, f.name) : t('filterNone');
+    const css = presetCss(f);
+    return `<button type="button" class="booth-filter-btn ${on?'sel':''}" data-action="pick-filter" data-id="${id}" aria-pressed="${on}">
+      <span class="booth-filter-swatch" style="filter:${css || 'none'}"></span>
+      <span class="booth-filter-name">${name}</span>
+    </button>`;
+  }
+  function renderBoothFilters(){
+    const grid = $('#booth-filter-grid');
+    if(!grid) return;
+    grid.innerHTML = boothFilterCardHTML(null) + FILTER_PRESETS.map(boothFilterCardHTML).join('');
+    const preset = filterOf(state.filterId);
+    const summary = $('#booth-filter-summary');
+    if(summary) summary.textContent = preset ? I18N.filterName(preset.id, preset.name) : t('filterNone');
+  }
+  function syncLiveFilter(){
+    const preset = filterOf(state.filterId);
+    const video = $('#video');
+    const overlay = $('#live-filter-overlay');
+    if(video) video.style.filter = preset ? presetCss(preset) : 'none';
+    if(overlay){
+      overlay.innerHTML = preset
+        ? (preset.ov || []).map(o => `<span style="background:${o.c};mix-blend-mode:${o.m};opacity:${o.a}"></span>`).join('')
+        : '';
+    }
+  }
   function updateShootingState(){
     const summary = $('#shooting-summary');
     const delay = $('#shoot-delay');
     const flash = $('#shoot-flash');
     const mirror = $('#shoot-mirror');
     const date = $('#shoot-date');
+    const quickDelay = $('#cap-delay-quick');
     const countdown = $('#camera-countdown-preview');
     if(delay) delay.value = String(state.delay);
     if(flash) flash.checked = !!state.flashOn;
     if(mirror) mirror.checked = !!state.mirror;
     if(date) date.checked = !!state.headerOn;
+    if(quickDelay) quickDelay.value = String(state.delay);
     if(summary){
       summary.textContent = `${t('seconds', { n:state.delay })} · ${t('flash')} ${t(state.flashOn ? 'on' : 'off')}`;
     }
@@ -331,7 +427,7 @@ window.Booth = (function(){
     if(!frame) return;
     const meta = ratioMeta();
     frame.style.aspectRatio = `${meta.w} / ${meta.h}`;
-    const maxWidth = meta.value < 0.7 ? 280 : meta.value < 1 ? 340 : meta.value <= 1.35 ? 430 : 680;
+    const maxWidth = meta.value < 0.7 ? 480 : meta.value < 1 ? 500 : meta.value <= 1.35 ? 560 : 860;
     frame.style.width = `min(100%, ${maxWidth}px)`;
   }
   function commitCustomSettings(){
@@ -347,6 +443,7 @@ window.Booth = (function(){
   function renderSetup(){
     $('#layout-cards').innerHTML = layoutCardsHTML();
     $('#frame-chips').innerHTML = FRAMES.map(f => frameChipHTML(f)).join('');
+    renderBoothFilters();
     const meta = ratioMeta();
     $('#layout-note').textContent = state.layout === 'custom'
       ? t('customMeta', { n:required(), w:meta.w, h:meta.h })
@@ -370,6 +467,7 @@ window.Booth = (function(){
     updateShootingState();
     syncCustomControls();
     syncCaptureAspect();
+    syncLiveFilter();
   }
   function renderEditPanels(){
     $('#edit-layout-cards').innerHTML = layoutCardsHTML();
@@ -449,7 +547,20 @@ window.Booth = (function(){
     if(counter) counter.textContent = t('shotOf', { a:shot, b:req });
     $('#cap-dots').innerHTML = Array.from({length:req}, (_,i) =>
       `<i class="${i < state.photos.length ? 'on' : ''}"></i>`).join('');
-    $('#cap-done').style.visibility = state.photos.length > 0 ? 'visible' : 'hidden';
+    const doneAction = $('#cap-done').closest('.cap-action');
+    if(doneAction) doneAction.style.visibility = state.photos.length >= req ? 'visible' : 'hidden';
+    const hint = $('#capture-next-hint');
+    if(hint){
+      const more = state.photos.length > 0 && state.photos.length < req;
+      hint.hidden = !more;
+      hint.textContent = more
+        ? t('continueShooting', {
+            n:state.photos.length,
+            total:req,
+            delay:t('seconds', { n:state.delay }),
+          })
+        : '';
+    }
   }
 
   async function startCamera(facing){
@@ -464,7 +575,7 @@ window.Booth = (function(){
     stopCamera();
     try{
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: facing || state.facing, width:{ideal:1920}, height:{ideal:1080} },
+        video: { facingMode: facing || state.facing, width:{ideal:3840}, height:{ideal:2160} },
         audio: false,
       });
       state.stream = stream;
@@ -512,11 +623,11 @@ window.Booth = (function(){
       await Util.sleep(90);
     }
     captureNow();
+    state.shooting = false;
     if(state.flashOn){
       await Util.sleep(60);
       flash.classList.remove('on');
     }
-    state.shooting = false;
   }
 
   function captureNow(){
@@ -527,11 +638,17 @@ window.Booth = (function(){
     let sw, sh, sx, sy;
     if(vw/vh > ratio){ sh = vh; sw = vh*ratio; sx = (vw-sw)/2; sy = 0; }
     else { sw = vw; sh = vw/ratio; sx = 0; sy = (vh-sh)/2; }
-    const cw = Math.min(1500, Math.max(300, Math.round(sw)));
-    const ch = Math.max(2, Math.round(cw/ratio));
+    const cw = ratio < 1
+      ? Math.max(600, Math.round(2400 * ratio))
+      : 2560;
+    const ch = ratio < 1
+      ? 2400
+      : Math.max(600, Math.round(cw / ratio));
     const c = document.createElement('canvas');
     c.width = cw; c.height = ch;
     const x = c.getContext('2d');
+    x.imageSmoothingEnabled = true;
+    x.imageSmoothingQuality = 'high';
     if(state.flashOn) x.filter = 'brightness(1.10) contrast(1.02) saturate(1.02)';
     if(state.mirror){ x.translate(cw,0); x.scale(-1,1); }
     x.drawImage(v, sx, sy, sw, sh, 0, 0, cw, ch);
@@ -679,8 +796,9 @@ window.Booth = (function(){
     cv.addEventListener('pointercancel', endDrag);
   }
 
-  function downloadStrip(){
+  async function downloadStrip(){
     const cv = document.createElement('canvas');
+    await Promise.all(state.photos.map(waitForImage));
     composeStrip(cv, false);
     Util.downloadCanvas(cv, `filmlab_photostrip_${Util.todayFileName()}.png`);
   }
@@ -698,6 +816,13 @@ window.Booth = (function(){
       case 'pick-frame':
         state.frame = target.dataset.id;
         renderSetup(); renderEditPanels();
+        composeStrip();
+        break;
+
+      case 'pick-filter':
+        state.filterId = target.dataset.id;
+        renderSetup();
+        syncLiveFilter();
         composeStrip();
         break;
 
@@ -733,7 +858,12 @@ window.Booth = (function(){
         break;
 
       case 'cap-done':
-        goEdit();
+        if(state.photos.length >= required()) goEdit();
+        else Util.toast(t('continueShooting', {
+          n:state.photos.length,
+          total:required(),
+          delay:t('seconds', { n:state.delay }),
+        }));
         break;
 
       case 'toggle-mirror':
@@ -909,29 +1039,29 @@ window.Booth = (function(){
     if(t.id === 'strip-margin'){
       state.paperMargin = +t.value;
       $('#strip-margin-val').textContent = t.value;
-      composeStrip();
+      scheduleCompose();
       return;
     }
     if(t.id === 'strip-gap'){
       state.paperGap = +t.value;
       $('#strip-gap-val').textContent = t.value;
-      composeStrip();
+      scheduleCompose();
       return;
     }
     if(t.id === 'strip-radius'){
       state.paperRadius = +t.value;
       $('#strip-radius-val').textContent = t.value;
-      composeStrip();
+      scheduleCompose();
       return;
     }
     if(t.id === 'strip-header-text'){
       state.headerTitle = t.value;
-      composeStrip();
+      scheduleCompose();
       return;
     }
     if(t.id === 'strip-footer-text'){
       state.footerText = t.value;
-      composeStrip();
+      scheduleCompose();
       return;
     }
   }
@@ -990,6 +1120,12 @@ window.Booth = (function(){
     $('#shoot-delay').addEventListener('change', e => {
       state.delay = +e.target.value;
       updateShootingState();
+      updateCapMeta();
+    });
+    $('#cap-delay-quick').addEventListener('change', e => {
+      state.delay = +e.target.value;
+      updateShootingState();
+      updateCapMeta();
     });
     $('#shoot-flash').addEventListener('change', e => {
       state.flashOn = e.target.checked;

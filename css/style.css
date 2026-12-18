@@ -280,6 +280,14 @@ input:focus-visible,
   border-bottom:1px solid var(--line);
 }
 
+.booth-section.capturing .module-head{
+  display:none;
+}
+
+.booth-section.capturing .section-shell{
+  padding-top:18px;
+}
+
 .editor-section{
   background:var(--paper-deep);
 }
@@ -937,6 +945,50 @@ input:focus-visible,
   gap:8px;
 }
 
+.drawer-filter-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+}
+
+.booth-filter-btn{
+  min-width:0;
+  padding:6px;
+  border:1px solid var(--line);
+  border-radius:6px;
+  background:var(--card);
+  color:var(--ink);
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  cursor:pointer;
+}
+
+.booth-filter-btn:hover{
+  border-color:var(--line-strong);
+}
+
+.booth-filter-btn.sel{
+  border-color:var(--red);
+  box-shadow:0 0 0 1px var(--red);
+}
+
+.booth-filter-swatch{
+  aspect-ratio:4/3;
+  border-radius:4px;
+  background:linear-gradient(135deg,#D7B180 0%,#8A9A70 42%,#53758E 78%,#3D3F4D 100%);
+}
+
+.booth-filter-name{
+  overflow:hidden;
+  font-size:10px;
+  font-weight:600;
+  line-height:1.2;
+  text-align:center;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
 .drawer-frames .frame-chip{
   width:100%;
   padding:8px 5px 7px;
@@ -1101,7 +1153,7 @@ input:focus-visible,
 /* ---------- 拍摄 ---------- */
 .cap-frame{
   position:relative;
-  width:min(100%,390px);
+  width:min(100%,540px);
   aspect-ratio:2/3;
   margin:0 auto;
   overflow:hidden;
@@ -1121,6 +1173,19 @@ input:focus-visible,
   background:#000;
 }
 
+.live-filter-overlay{
+  position:absolute;
+  inset:0;
+  z-index:2;
+  overflow:hidden;
+  pointer-events:none;
+}
+
+.live-filter-overlay span{
+  position:absolute;
+  inset:0;
+}
+
 .cap-frame .vdark{
   position:absolute;
   inset:0;
@@ -1129,6 +1194,7 @@ input:focus-visible,
 }
 
 .cap-frame .corner{
+  z-index:3;
   position:absolute;
   width:24px;
   height:24px;
@@ -1227,6 +1293,55 @@ input:focus-visible,
   justify-content:center;
   gap:24px;
   margin:16px 0 8px;
+}
+
+.cap-action{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+}
+
+.control-caption{
+  color:var(--ink-soft);
+  font-size:10px;
+  line-height:1.2;
+  white-space:nowrap;
+}
+
+.cap-delay-quick{
+  min-width:82px;
+  min-height:40px;
+  margin-right:4px;
+  padding:6px 24px 6px 8px;
+  border:1px solid var(--line-strong);
+  border-radius:6px;
+  background:var(--card);
+  color:var(--ink);
+  font-size:12px;
+}
+
+#b-capture .t-title{
+  margin-right:0;
+  text-align:left;
+}
+
+.capture-next-hint{
+  max-width:620px;
+  margin:10px auto 0;
+  padding:9px 14px;
+  border:1px solid rgba(168,68,47,.35);
+  border-radius:6px;
+  background:#FFF8F1;
+  color:var(--red-dark);
+  font-size:12px;
+  font-weight:600;
+  line-height:1.45;
+  text-align:center;
+}
+
+.capture-next-hint[hidden]{
+  display:none;
 }
 
 .cap-side{

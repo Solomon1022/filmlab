@@ -102,6 +102,10 @@ window.I18N = (function(){
       addUpload:'Add upload',
       resetShoot:'Start over',
       filter:'Filters',
+      filterNone:'No Filter',
+      continueShooting:'Shot {n} of {total} saved · Tap the shutter to continue · {delay} timer',
+      switchCamera:'Switch lens',
+      finish:'Finish',
       adjust:'Adjust',
       frame:'Frame',
       sticker:'Stickers',
@@ -297,6 +301,10 @@ window.I18N = (function(){
       addUpload:'补传',
       resetShoot:'重新开始',
       filter:'滤镜',
+      filterNone:'原图',
+      continueShooting:'已拍 {n}/{total} 张 · 点击中间拍摄键继续 · 倒计时 {delay}',
+      switchCamera:'切换镜头',
+      finish:'完成',
       adjust:'调节',
       frame:'相纸',
       sticker:'贴纸',
@@ -440,6 +448,19 @@ window.I18N = (function(){
       lomo:['Saturated dark corners','高饱和暗角'],
       golden:['Warm sunset tone','金色暖调'],
     },
+    filterName:{
+      'agfa-vista':['Agfa Vista','Agfa Vista'],
+      'ricoh-blue':['Ricoh GR Blue','理光 GR 蓝调'],
+      'leica-bw':['Leica B&W','徕卡黑白'],
+      'teal-orange':['Teal & Orange','青橙电影'],
+      hk:['Hong Kong Retro','港风复古'],
+      'vintage-fade':['Vintage Fade','老照片褪色'],
+      'japan-air':['Japan Air','日系清新'],
+      forest:['Forest Green','森系绿调'],
+      dreamy:['Dreamy Glow','梦幻柔焦'],
+      lomo:['Lomo Snapshot','Lomo 随拍'],
+      golden:['Golden Hour','复古暖阳'],
+    },
     framePreset:{
       none:['No Frame','无边框'], polaroid:['Polaroid · White','拍立得·白'],
       'polaroid-cream':['Polaroid · Cream','拍立得·米黄'], instax:['Wide Instant','拍立得·宽幅'],
@@ -504,6 +525,10 @@ window.I18N = (function(){
     const entry = dynamic.filterDesc[id];
     return entry ? pair(entry[0], entry[1]) : fallback;
   }
+  function filterName(id, fallback){
+    const entry = dynamic.filterName[id];
+    return entry ? pair(entry[0], entry[1]) : fallback;
+  }
   function framePresetName(id, fallback){
     const entry = dynamic.framePreset[id];
     return entry ? pair(entry[0], entry[1]) : fallback;
@@ -547,6 +572,6 @@ window.I18N = (function(){
     t, pair, apply, set,
     get lang(){ return lang; },
     layoutName, layoutTip, frameName, adjustName, brandName,
-    filterDesc, framePresetName, doodleName, stickerText,
+    filterDesc, filterName, framePresetName, doodleName, stickerText,
   };
 })();

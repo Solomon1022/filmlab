@@ -489,9 +489,10 @@ window.Editor = (function(){
     $('#ed-filter-grid').innerHTML = list.map(f => {
       const css = presetCss(f.css);
       const on = state.filters.some(x => x.id === f.id);
+      const name = I18N.filterName(f.id, f.name);
       return `<button type="button" class="ed-fcard ${on?'on':''}" data-action="ed-filter" data-id="${f.id}" aria-pressed="${on}">
         <div class="ed-fthumb"><img src="${sample}" style="filter:${css}" alt=""></div>
-        <div class="ed-fname">${f.name}</div>
+        <div class="ed-fname">${name}</div>
         <div class="ed-fdesc">${I18N.brandName(f.brand)} · ${I18N.filterDesc(f.id, f.desc)}</div>
       </button>`;
     }).join('');
@@ -506,10 +507,11 @@ window.Editor = (function(){
     }
     box.innerHTML = state.filters.map(fl => {
       const f = filterPreset(fl.id);
+      const name = I18N.filterName(f.id, f.name);
       return `<div class="ed-stack-item">
-        <span class="ed-stack-name">${f.name}</span>
+        <span class="ed-stack-name">${name}</span>
         <input type="range" min="0" max="100" step="1" value="${Math.round(fl.k*100)}" data-uid="${fl.uid}">
-        <button type="button" class="ed-stack-del" data-action="ed-del-filter" data-uid="${fl.uid}" title="${t('delete')}" aria-label="${t('removeFilter', { name:f.name })}">✕</button>
+        <button type="button" class="ed-stack-del" data-action="ed-del-filter" data-uid="${fl.uid}" title="${t('delete')}" aria-label="${t('removeFilter', { name })}">✕</button>
       </div>`;
     }).join('');
   }
