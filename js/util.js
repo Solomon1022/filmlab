@@ -28,22 +28,28 @@ window.Util = (function(){
   }
 
   /* 确认弹窗 */
-  function confirmModal(title, text, onYes){
+  function confirmModal(title, text, onYes, onNo){
     const root = $('#modal-root');
+    const no = window.I18N ? I18N.pair('Cancel', '再想想') : '再想想';
+    const yes = window.I18N ? I18N.pair('Confirm', '确定') : '确定';
     root.innerHTML = `
       <div class="modal-mask">
         <div class="modal">
           <h3 class="font-brand">${title}</h3>
           <p>${text}</p>
           <div class="row">
-            <button class="btn btn-ghost" data-modal="no">再想想</button>
-            <button class="btn btn-primary" data-modal="yes">确定</button>
+            <button class="btn btn-ghost" data-modal="no">${no}</button>
+            <button class="btn btn-primary" data-modal="yes">${yes}</button>
           </div>
         </div>
       </div>`;
+    const cancel = () => {
+      closeModal();
+      if(onNo) onNo();
+    };
     root.querySelector('[data-modal=yes]').onclick = () => { closeModal(); onYes(); };
-    root.querySelector('[data-modal=no]').onclick = closeModal;
-    root.querySelector('.modal-mask').onclick = e => { if(e.target === e.currentTarget) closeModal(); };
+    root.querySelector('[data-modal=no]').onclick = cancel;
+    root.querySelector('.modal-mask').onclick = e => { if(e.target === e.currentTarget) cancel(); };
   }
   function closeModal(){ $('#modal-root').innerHTML = ''; }
 
@@ -156,20 +162,21 @@ window.Util = (function(){
     ctx.restore();
   }
 
-  /* 裁剪为 2:3 竖版 */
-  function cropTo23(src){
+  /* 按指定宽高比裁剪 */
+  function cropToRatio(src, ratio = 2/3){
     const iw = src.width, ih = src.height;
     if(!iw || !ih) return null;
     let sw, sh, sx, sy;
-    if(iw/ih > 2/3){ sh = ih; sw = ih*2/3; sx = (iw-sw)/2; sy = 0; }
-    else { sw = iw; sh = iw*1.5; sx = 0; sy = (ih-sh)/2; }
+    if(iw/ih > ratio){ sh = ih; sw = ih*ratio; sx = (iw-sw)/2; sy = 0; }
+    else { sw = iw; sh = iw/ratio; sx = 0; sy = (ih-sh)/2; }
     const cw = Math.min(1500, Math.max(200, Math.round(sw)));
-    const ch = Math.round(cw*1.5);
+    const ch = Math.max(2, Math.round(cw/ratio));
     const c = document.createElement('canvas');
     c.width = cw; c.height = ch;
     c.getContext('2d').drawImage(src, sx, sy, sw, sh, 0, 0, cw, ch);
     return c.toDataURL('image/jpeg', 0.92);
   }
+  function cropTo23(src){ return cropToRatio(src, 2/3); }
 
   function loadImageUrl(url){
     return new Promise((res, rej) => {
@@ -187,7 +194,7 @@ window.Util = (function(){
   /* 画布下载 PNG */
   function downloadCanvas(cv, filename){
     cv.toBlob(blob => {
-      if(!blob){ toast('生成失败，请重试'); return; }
+      if(!blob){ toast(window.I18N ? I18N.t('toastGenerateFail') : '生成失败，请重试'); return; }
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = filename;
@@ -195,13 +202,13 @@ window.Util = (function(){
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      toast('已保存 ✓');
+      toast(window.I18N ? I18N.t('toastSaved') : '已保存 ✓');
     }, 'image/png');
   }
 
   return {
     $, $$, sleep, rand, clamp, todayStr, todayFileName,
     toast, confirmModal, closeModal, rr, drawDoodle,
-    cropTo23, loadImageUrl, esc, downloadCanvas,
+    cropToRatio, cropTo23, loadImageUrl, esc, downloadCanvas,
   };
 })();

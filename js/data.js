@@ -98,15 +98,20 @@ window.DATA = (function(){
 
   /* ---- 基础调节定义 ---- */
   const ADJUST_DEFS = [
-    {key:'brightness', name:'亮度', min:-50, max:50},
-    {key:'contrast', name:'对比度', min:-50, max:50},
-    {key:'saturation', name:'饱和度', min:-100, max:100},
-    {key:'temperature', name:'色温', min:-50, max:50},
-    {key:'tint', name:'色调', min:-50, max:50},
-    {key:'fade', name:'褪色', min:0, max:100},
-    {key:'vignette', name:'暗角', min:0, max:100},
-    {key:'grain', name:'颗粒', min:0, max:100},
-    {key:'blur', name:'柔焦', min:0, max:30},
+    {key:'brightness', name:'亮度', group:'light', min:-50, max:50},
+    {key:'contrast', name:'对比度', group:'light', min:-50, max:50},
+    {key:'highlights', name:'高光', group:'light', min:-50, max:50},
+    {key:'shadows', name:'阴影', group:'light', min:-50, max:50},
+    {key:'saturation', name:'饱和度', group:'color', min:-100, max:100},
+    {key:'temperature', name:'色温', group:'color', min:-50, max:50},
+    {key:'tint', name:'色调', group:'color', min:-50, max:50},
+    {key:'fade', name:'褪色', group:'color', min:0, max:100},
+    {key:'clarity', name:'结构', group:'detail', min:-50, max:50},
+    {key:'sharpen', name:'锐化', group:'detail', min:0, max:100},
+    {key:'blur', name:'柔焦', group:'detail', min:0, max:30},
+    {key:'vignette', name:'暗角', group:'detail', min:0, max:100},
+    {key:'grain', name:'颗粒', group:'detail', min:0, max:100},
+    {key:'flash', name:'闪光感', group:'detail', min:0, max:100},
   ];
 
   return { LAYOUTS, FRAMES, DOODLES, DOODLE_COLORS, EMOJIS, TEXTS, FILTER_PRESETS, FRAME_PRESETS, ADJUST_DEFS };

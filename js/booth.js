@@ -6,15 +6,63 @@ window.Booth = (function(){
   const state = {
     layout:'4v', frame:'cream',
     photos:[], stickers:[], selectedId:null, stickerSeq:1,
+    custom:{ count:4, w:2, h:3, open:false },
+    paperMargin:62, paperGap:58, paperRadius:12,
+    headerTitle:'FILMLAB', footerOn:true, footerText:'FILMLAB · FILM & PHOTO',
     headerOn:true, grainOn:true,
-    mirror:false, facing:'user',
+    mirror:false, flashOn:false, delay:3, facing:'user',
     origin:'setup', shooting:false, stream:null,
     sub:'b-setup',
   };
 
-  const layoutOf = id => LAYOUTS.find(l => l.id === id);
+  const t = (key, vars) => I18N.t(key, vars);
   const frameOf = id => FRAMES.find(f => f.id === id);
-  const required = () => { const l = layoutOf(state.layout); return l.cols * l.rows; };
+  function photoRatio(){
+    if(state.layout !== 'custom') return 2/3;
+    let w = Util.clamp(Math.round(+state.custom.w || 2), 1, 20);
+    let h = Util.clamp(Math.round(+state.custom.h || 3), 1, 20);
+    const ratio = w / h;
+    if(ratio < 0.5){
+      w = Math.min(w, 10);
+      h = w * 2;
+    } else if(ratio > 2.5){
+      h = Math.min(h, 8);
+      w = Math.round(h * 2.5);
+    }
+    return w / h;
+  }
+  function ratioMeta(){
+    if(state.layout !== 'custom') return { w:2, h:3, value:2/3 };
+    let w = Util.clamp(Math.round(+state.custom.w || 2), 1, 20);
+    let h = Util.clamp(Math.round(+state.custom.h || 3), 1, 20);
+    const ratio = w / h;
+    if(ratio < 0.5){ w = Math.min(w, 10); h = w * 2; }
+    else if(ratio > 2.5){ h = Math.min(h, 8); w = Math.round(h * 2.5); }
+    return { w, h, value:w/h };
+  }
+  function customShape(){
+    const n = Util.clamp(Math.round(+state.custom.count || 4), 1, 12);
+    const ratio = photoRatio();
+    if(n === 1) return { cols:1, rows:1 };
+    if(n === 2) return ratio > 1.05 ? { cols:2, rows:1 } : { cols:1, rows:2 };
+    if(n === 3) return ratio > 1.25 ? { cols:3, rows:1 } : { cols:1, rows:3 };
+    if(n === 4) return { cols:2, rows:2 };
+    if(n <= 6) return ratio > 1.6 ? { cols:3, rows:Math.ceil(n/3) } : { cols:2, rows:Math.ceil(n/2) };
+    if(n <= 9) return { cols:3, rows:Math.ceil(n/3) };
+    return { cols:4, rows:Math.ceil(n/4) };
+  }
+  function layoutOf(id){
+    if(id === 'custom'){
+      const shape = customShape();
+      return { id:'custom', name:'Custom', cols:shape.cols, rows:shape.rows, css:'custom' };
+    }
+    return LAYOUTS.find(l => l.id === id) || LAYOUTS[0];
+  }
+  const required = () => {
+    if(state.layout === 'custom') return Util.clamp(Math.round(+state.custom.count || 4), 1, 12);
+    const l = layoutOf(state.layout);
+    return l.cols * l.rows;
+  };
 
   /* ---------- 视图切换 ---------- */
   function showSub(id){
@@ -25,6 +73,10 @@ window.Booth = (function(){
   function enter(){
     $('#view-booth').classList.add('active');
     showSub(state.sub);
+    resumeCamera();
+  }
+  function resumeCamera(){
+    if(state.sub === 'b-capture' && !state.stream) startCamera(state.facing);
   }
   function onLeave(){
     stopCamera();
@@ -33,26 +85,28 @@ window.Booth = (function(){
   /* ---------- 拼版几何 ---------- */
   function geometry(){
     const l = layoutOf(state.layout);
+    const ratio = photoRatio();
+    const M = state.paperMargin;
+    const G = state.paperGap;
     const headerH = state.headerOn ? (l.cols===1 ? 244 : 224) : 46;
     if(l.cols === 1){
-      const W = 940, M = 62, G = 58;
-      const cellW = W - 2*M, cellH = Math.round(cellW*1.5);
+      const W = 940;
+      const cellW = W - 2*M, cellH = Math.round(cellW/ratio);
       const H = 2*M + l.rows*cellH + (l.rows-1)*G + headerH;
       return {W, H, M, G, cellW, cellH, headerH};
     } else {
-      const W = 1240, M = 64, G = 48;
+      const W = 1240;
       const cellW = Math.floor((W - 2*M - G*(l.cols-1)) / l.cols);
-      const cellH = Math.round(cellW*1.5);
+      const cellH = Math.round(cellW/ratio);
       const H = 2*M + l.rows*cellH + (l.rows-1)*G + headerH;
       return {W, H, M, G, cellW, cellH, headerH};
     }
   }
 
   /* ---------- 合成照片条 ---------- */
-  function composeStrip(){
+  function composeStrip(cv = $('#stripCanvas'), showSelection = true){
     const g = geometry();
     const fr = frameOf(state.frame);
-    const cv = $('#stripCanvas');
     if(!cv) return;
     cv.width = g.W; cv.height = g.H;
     const ctx = cv.getContext('2d');
@@ -61,25 +115,30 @@ window.Booth = (function(){
     ctx.fillRect(0, 0, g.W, g.H);
 
     const l = layoutOf(state.layout);
-    let idx = 0;
-    for(let r=0; r<l.rows; r++){
-      for(let c=0; c<l.cols; c++){
-        const x = g.M + c*(g.cellW+g.G);
-        const y = g.M + g.headerH + r*(g.cellH+g.G);
-        const dataURL = state.photos[idx];
+    const total = required();
+    for(let idx=0; idx<total; idx++){
+      const r = Math.floor(idx / l.cols);
+      const c = idx % l.cols;
+      const rowRemaining = total - r*l.cols;
+      const rowCount = Math.min(l.cols, rowRemaining);
+      const rowWidth = rowCount*g.cellW + (rowCount-1)*g.G;
+      const rowX = (g.W - rowWidth)/2;
+      const x = rowX + c*(g.cellW+g.G);
+      const y = g.M + g.headerH + r*(g.cellH+g.G);
+      const dataURL = state.photos[idx];
         if(dataURL){
           const img = new Image();
           img.src = dataURL;
           if(img.complete && img.naturalWidth){
             ctx.save();
-            Util.rr(ctx, x, y, g.cellW, g.cellH, 10);
+            Util.rr(ctx, x, y, g.cellW, g.cellH, state.paperRadius);
             ctx.clip();
             ctx.drawImage(img, x, y, g.cellW, g.cellH);
             ctx.restore();
           }
         } else {
           ctx.save();
-          Util.rr(ctx, x, y, g.cellW, g.cellH, 10);
+          Util.rr(ctx, x, y, g.cellW, g.cellH, state.paperRadius);
           ctx.fillStyle = fr.ink;
           ctx.globalAlpha = 0.07;
           ctx.fill();
@@ -87,7 +146,7 @@ window.Booth = (function(){
           ctx.setLineDash([16,12]);
           ctx.lineWidth = 4;
           ctx.strokeStyle = fr.ink;
-          Util.rr(ctx, x+16, y+16, g.cellW-32, g.cellH-32, 8);
+          Util.rr(ctx, x+16, y+16, g.cellW-32, g.cellH-32, Math.max(0, state.paperRadius - 4));
           ctx.stroke();
           ctx.setLineDash([]);
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -95,18 +154,16 @@ window.Booth = (function(){
           ctx.font = `${Math.round(g.cellW*0.09)}px "Special Elite","Noto Sans SC",monospace`;
           ctx.fillText(`NO.${String(idx+1).padStart(2,'0')}`, x+g.cellW/2, y+g.cellH/2 - g.cellW*0.05);
           ctx.font = `${Math.round(g.cellW*0.05)}px "Noto Sans SC",sans-serif`;
-          ctx.fillText('等待出片', x+g.cellW/2, y+g.cellH/2 + g.cellW*0.07);
+          ctx.fillText(I18N.pair('WAITING', '等待出片'), x+g.cellW/2, y+g.cellH/2 + g.cellW*0.07);
           ctx.restore();
         }
         ctx.save();
-        Util.rr(ctx, x, y, g.cellW, g.cellH, 10);
+        Util.rr(ctx, x, y, g.cellW, g.cellH, state.paperRadius);
         ctx.strokeStyle = fr.ink;
         ctx.globalAlpha = 0.28;
         ctx.lineWidth = 3;
         ctx.stroke();
         ctx.restore();
-        idx++;
-      }
     }
 
     /* 页眉 */
@@ -116,10 +173,12 @@ window.Booth = (function(){
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = fr.ink;
       ctx.fillText('✦', cx, hy - 74);
-      ctx.font = `66px "ZCOOL XiaoWei","Noto Sans SC",serif`;
-      ctx.fillText('老相馆', cx, hy - 14);
-      ctx.font = `30px "Special Elite",monospace`;
-      try{ ctx.letterSpacing = '10px'; }catch(e){}
+      ctx.font = `58px "Special Elite",monospace`;
+      try{ ctx.letterSpacing = '8px'; }catch(e){}
+      ctx.fillText(state.headerTitle || 'FILMLAB', cx, hy - 14);
+      try{ ctx.letterSpacing = '0px'; }catch(e){}
+      ctx.font = `28px "Special Elite",monospace`;
+      try{ ctx.letterSpacing = '8px'; }catch(e){}
       ctx.fillText('PHOTO BOOTH', cx, hy + 44);
       try{ ctx.letterSpacing = '0px'; }catch(e){}
       ctx.font = `26px "Special Elite",monospace`;
@@ -129,14 +188,16 @@ window.Booth = (function(){
     }
 
     /* 底部署名 */
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = fr.ink;
-    ctx.globalAlpha = 0.55;
-    ctx.font = `21px "Special Elite","Noto Sans SC",monospace`;
-    try{ ctx.letterSpacing = '6px'; }catch(e){}
-    ctx.fillText('老相馆 PHOTO BOOTH', g.W/2, g.H - g.M/2);
-    try{ ctx.letterSpacing = '0px'; }catch(e){}
-    ctx.globalAlpha = 1;
+    if(state.footerOn){
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = fr.ink;
+      ctx.globalAlpha = 0.55;
+      ctx.font = `21px "Special Elite",monospace`;
+      try{ ctx.letterSpacing = '5px'; }catch(e){}
+      ctx.fillText(state.footerText || 'FILMLAB · FILM & PHOTO', g.W/2, g.H - g.M/2);
+      try{ ctx.letterSpacing = '0px'; }catch(e){}
+      ctx.globalAlpha = 1;
+    }
 
     /* 贴纸 */
     for(const st of state.stickers){
@@ -163,7 +224,7 @@ window.Booth = (function(){
 
     /* 选中框 */
     const sel = state.stickers.find(s => s.id === state.selectedId);
-    if(sel){
+    if(sel && showSelection){
       ctx.save();
       ctx.strokeStyle = fr.ink;
       ctx.globalAlpha = 0.9;
@@ -197,31 +258,146 @@ window.Booth = (function(){
   /* ---------- 首页渲染 ---------- */
   function layoutCardHTML(l){
     const cells = Array.from({length: l.rows*l.cols}, () => '<i></i>').join('');
-    return `<div class="layout-card ${l.id===state.layout?'sel':''}" data-action="pick-layout" data-id="${l.id}">
+    const on = l.id === state.layout;
+    return `<button type="button" class="layout-card ${on?'sel':''}" data-action="pick-layout" data-id="${l.id}" aria-pressed="${on}">
       <div class="lp ${l.css}">${cells}</div>
-      <span class="lname">${l.name}</span>
-      <span class="ltip">${l.tip}</span>
-    </div>`;
+      <span class="lname">${I18N.layoutName(l.id, l.name)}</span>
+      <span class="ltip">${I18N.layoutTip(l.id, l.tip)}</span>
+    </button>`;
+  }
+  function customLayoutCardHTML(){
+    const l = layoutOf('custom');
+    const meta = ratioMeta();
+    const count = Util.clamp(Math.round(+state.custom.count || 4), 1, 12);
+    const cells = Array.from({length:count}, () => '<i></i>').join('');
+    const on = state.layout === 'custom';
+    return `<button type="button" class="layout-card ${on?'sel':''}" data-action="pick-layout" data-id="custom" aria-pressed="${on}">
+      <div class="lp custom-lp" style="grid-template-columns:repeat(${l.cols},1fr);grid-template-rows:repeat(${l.rows},1fr)">${cells}</div>
+      <span class="lname">${t('custom')}</span>
+      <span class="ltip">${count} · ${meta.w}:${meta.h}</span>
+    </button>`;
+  }
+  function layoutCardsHTML(){
+    return LAYOUTS.map(l => layoutCardHTML(l)).join('') + customLayoutCardHTML();
   }
   function frameChipHTML(f){
-    return `<div class="frame-chip ${f.id===state.frame?'sel':''}" data-action="pick-frame" data-id="${f.id}">
-      <div class="sw" style="background:${f.paper}"></div>
-      <span class="fname">${f.name}</span>
-    </div>`;
+    const on = f.id === state.frame;
+    return `<button type="button" class="frame-chip ${on?'sel':''}" data-action="pick-frame" data-id="${f.id}" aria-pressed="${on}">
+      <span class="sw" style="background:${f.paper}"></span>
+      <span class="fname">${I18N.frameName(f.id, f.name)}</span>
+    </button>`;
+  }
+  function updateShootingState(){
+    const summary = $('#shooting-summary');
+    const delay = $('#shoot-delay');
+    const flash = $('#shoot-flash');
+    const mirror = $('#shoot-mirror');
+    const date = $('#shoot-date');
+    const countdown = $('#camera-countdown-preview');
+    if(delay) delay.value = String(state.delay);
+    if(flash) flash.checked = !!state.flashOn;
+    if(mirror) mirror.checked = !!state.mirror;
+    if(date) date.checked = !!state.headerOn;
+    if(summary){
+      summary.textContent = `${t('seconds', { n:state.delay })} · ${t('flash')} ${t(state.flashOn ? 'on' : 'off')}`;
+    }
+    if(countdown){
+      countdown.textContent = state.delay === 3
+        ? '3 · 2 · 1'
+        : t('seconds', { n:state.delay });
+    }
+  }
+  function syncCustomControls(){
+    const input = $('#custom-count');
+    const select = $('#custom-ratio');
+    const wrap = $('#custom-ratio-fields');
+    const wInput = $('#custom-ratio-w');
+    const hInput = $('#custom-ratio-h');
+    if(!input || !select || !wrap || !wInput || !hInput) return;
+    const meta = ratioMeta();
+    state.custom.count = Util.clamp(Math.round(+state.custom.count || 4), 1, 12);
+    state.custom.w = meta.w;
+    state.custom.h = meta.h;
+    input.value = String(state.custom.count);
+    wInput.value = String(meta.w);
+    hInput.value = String(meta.h);
+    const preset = `${meta.w}:${meta.h}`;
+    const known = ['2:3','3:4','4:5','1:1','4:3','3:2','16:9'];
+    select.value = state.custom.open ? 'custom' : (known.includes(preset) ? preset : 'custom');
+    wrap.hidden = select.value !== 'custom';
+  }
+  function syncCaptureAspect(){
+    const frame = $('#cap-frame');
+    if(!frame) return;
+    const meta = ratioMeta();
+    frame.style.aspectRatio = `${meta.w} / ${meta.h}`;
+    const maxWidth = meta.value < 0.7 ? 280 : meta.value < 1 ? 340 : meta.value <= 1.35 ? 430 : 680;
+    frame.style.width = `min(100%, ${maxWidth}px)`;
+  }
+  function commitCustomSettings(){
+    state.custom.count = Util.clamp(Math.round(+state.custom.count || 4), 1, 12);
+    const meta = ratioMeta();
+    state.custom.w = meta.w;
+    state.custom.h = meta.h;
+    state.layout = 'custom';
+    renderSetup();
+    renderEditPanels();
+    if(state.sub === 'b-edit') composeStrip();
   }
   function renderSetup(){
-    $('#layout-cards').innerHTML = LAYOUTS.map(l => layoutCardHTML(l)).join('');
+    $('#layout-cards').innerHTML = layoutCardsHTML();
     $('#frame-chips').innerHTML = FRAMES.map(f => frameChipHTML(f)).join('');
-    $('#layout-note').textContent = `需要 ${required()} 张照片`;
+    const meta = ratioMeta();
+    $('#layout-note').textContent = state.layout === 'custom'
+      ? t('customMeta', { n:required(), w:meta.w, h:meta.h })
+      : t('needPhotos', { n:required() });
+    const layout = layoutOf(state.layout);
+    const frame = frameOf(state.frame);
+    const layoutSummary = $('#layout-summary');
+    const frameSummary = $('#frame-summary');
+    const frameSwatch = $('#frame-summary-swatch');
+    const cameraMat = $('#camera-viewfinder');
+    if(layoutSummary) layoutSummary.textContent = state.layout === 'custom'
+      ? t('custom')
+      : I18N.layoutName(layout.id, layout.name);
+    if(frameSummary) frameSummary.textContent = I18N.frameName(frame.id, frame.name);
+    if(frameSwatch) frameSwatch.style.background = frame.paper;
+    if(cameraMat) cameraMat.style.setProperty('--camera-mat', frame.paper);
+    const cameraLayout = $('#camera-layout-label');
+    const cameraDate = $('#camera-date');
+    if(cameraLayout) cameraLayout.textContent = t('framesLabel', { n:required() });
+    if(cameraDate) cameraDate.textContent = Util.todayStr().replaceAll('.', ' / ');
+    updateShootingState();
+    syncCustomControls();
+    syncCaptureAspect();
   }
   function renderEditPanels(){
-    $('#edit-layout-cards').innerHTML = LAYOUTS.map(l => layoutCardHTML(l)).join('');
+    $('#edit-layout-cards').innerHTML = layoutCardsHTML();
     $('#edit-frame-chips').innerHTML = FRAMES.map(f => frameChipHTML(f)).join('');
     renderStickerPanel();
   }
+  function syncStripPaperControls(){
+    const map = [
+      ['#strip-margin', '#strip-margin-val', state.paperMargin],
+      ['#strip-gap', '#strip-gap-val', state.paperGap],
+      ['#strip-radius', '#strip-radius-val', state.paperRadius],
+    ];
+    map.forEach(([inputSel, valueSel, value]) => {
+      const input = $(inputSel);
+      const label = $(valueSel);
+      if(input) input.value = value;
+      if(label) label.textContent = value;
+    });
+    const header = $('#strip-header-text');
+    const footerText = $('#strip-footer-text');
+    const footerOn = $('#strip-footer-toggle');
+    if(header) header.value = state.headerTitle;
+    if(footerText) footerText.value = state.footerText;
+    if(footerOn) footerOn.checked = state.footerOn;
+  }
   function renderStickerPanel(){
     const cats = [
-      {id:'doodle', name:'✏️ 手绘'}, {id:'emoji', name:'😊 表情'}, {id:'text', name:'✒️ 文字'},
+      {id:'doodle', name:t('addDoodle')}, {id:'emoji', name:t('emoji')}, {id:'text', name:t('text')},
     ];
     $('#sticker-cats').innerHTML = cats.map(c =>
       `<button class="cat ${state.stickerCat===c.id?'sel':''}" data-action="sticker-cat" data-id="${c.id}">${c.name}</button>`).join('');
@@ -229,14 +405,16 @@ window.Booth = (function(){
     let html = '';
     if(state.stickerCat === 'doodle'){
       html = DOODLES.map((d,i) =>
-        `<button class="sticker-btn" data-action="add-doodle" data-type="${d.type}" title="${d.name}">
+        `<button class="sticker-btn" data-action="add-doodle" data-type="${d.type}" title="${I18N.doodleName(d.type, d.name)}">
           <canvas width="46" height="46" data-doodle="${d.type}" data-color="${DOODLE_COLORS[i%DOODLE_COLORS.length]}"></canvas>
         </button>`).join('');
     } else if(state.stickerCat === 'emoji'){
       html = EMOJIS.map(e => `<button class="sticker-btn" data-action="add-emoji" data-glyph="${e}">${e}</button>`).join('');
     } else {
-      html = TEXTS.map(t =>
-        `<button class="sticker-btn txtbtn" data-action="add-text" data-text="${t.text}" data-color="${t.color}" style="color:${t.color}">${t.text}</button>`).join('');
+      html = TEXTS.map(item => {
+        const label = I18N.stickerText(item.text);
+        return `<button class="sticker-btn txtbtn" data-action="add-text" data-text="${label}" data-color="${item.color}" style="color:${item.color}">${label}</button>`;
+      }).join('');
     }
     $('#sticker-grid').innerHTML = html;
 
@@ -265,9 +443,10 @@ window.Booth = (function(){
   /* ---------- 拍摄 ---------- */
   function updateCapMeta(){
     const req = required();
-    $('#cap-count').textContent = Math.min(state.photos.length+1, req);
-    $('#cap-total').textContent = req;
-    $('#cap-title').textContent = `已拍 ${state.photos.length} / ${req} 张`;
+    const shot = Math.min(state.photos.length+1, req);
+    $('#cap-title').textContent = t('shotOf', { a:shot, b:req });
+    const counter = $('#cap-counter');
+    if(counter) counter.textContent = t('shotOf', { a:shot, b:req });
     $('#cap-dots').innerHTML = Array.from({length:req}, (_,i) =>
       `<i class="${i < state.photos.length ? 'on' : ''}"></i>`).join('');
     $('#cap-done').style.visibility = state.photos.length > 0 ? 'visible' : 'hidden';
@@ -279,7 +458,7 @@ window.Booth = (function(){
     $('#cam-error').style.display = 'none';
     video.style.display = 'block';
     if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-      showCamError('当前环境无法调用相机（需要 HTTPS 链接或浏览器支持）。<br>可以先试试「上传照片」哦。');
+      showCamError(t('camUnavailable'));
       return false;
     }
     stopCamera();
@@ -297,8 +476,8 @@ window.Booth = (function(){
     }catch(err){
       stopCamera();
       showCamError(err && err.name === 'NotAllowedError'
-        ? '相机权限被拒绝啦。请在浏览器地址栏允许相机权限，或者改用「上传照片」。'
-        : '无法打开相机，可能被其他应用占用或设备不支持。<br>可以改用「上传照片」。');
+        ? t('camDenied')
+        : t('camFailed'));
       return false;
     }
   }
@@ -319,20 +498,24 @@ window.Booth = (function(){
     if(state.shooting) return;
     state.shooting = true;
     const cdn = $('#countdown');
-    for(const n of [3,2,1]){
+    for(let n = state.delay; n >= 1; n--){
       cdn.querySelector('.num').textContent = n;
       cdn.classList.remove('show');
       void cdn.offsetWidth;
       cdn.classList.add('show');
-      await Util.sleep(760);
+      await Util.sleep(1000);
     }
     cdn.classList.remove('show');
     const flash = $('#flash');
-    flash.classList.add('on');
-    await Util.sleep(90);
+    if(state.flashOn){
+      flash.classList.add('on');
+      await Util.sleep(90);
+    }
     captureNow();
-    await Util.sleep(60);
-    flash.classList.remove('on');
+    if(state.flashOn){
+      await Util.sleep(60);
+      flash.classList.remove('on');
+    }
     state.shooting = false;
   }
 
@@ -340,23 +523,25 @@ window.Booth = (function(){
     const v = $('#video');
     const vw = v.videoWidth, vh = v.videoHeight;
     if(!vw || !vh) return;
+    const ratio = photoRatio();
     let sw, sh, sx, sy;
-    if(vw/vh > 2/3){ sh = vh; sw = vh*2/3; sx = (vw-sw)/2; sy = 0; }
-    else { sw = vw; sh = vw*1.5; sx = 0; sy = (vh-sh)/2; }
+    if(vw/vh > ratio){ sh = vh; sw = vh*ratio; sx = (vw-sw)/2; sy = 0; }
+    else { sw = vw; sh = vw/ratio; sx = 0; sy = (vh-sh)/2; }
     const cw = Math.min(1500, Math.max(300, Math.round(sw)));
-    const ch = Math.round(cw*1.5);
+    const ch = Math.max(2, Math.round(cw/ratio));
     const c = document.createElement('canvas');
     c.width = cw; c.height = ch;
     const x = c.getContext('2d');
+    if(state.flashOn) x.filter = 'brightness(1.10) contrast(1.02) saturate(1.02)';
     if(state.mirror){ x.translate(cw,0); x.scale(-1,1); }
     x.drawImage(v, sx, sy, sw, sh, 0, 0, cw, ch);
     state.photos.push(c.toDataURL('image/jpeg', 0.92));
     updateCapMeta();
     if(state.photos.length >= required()){
-      Util.toast('全部拍完，出片啦！');
+      Util.toast(t('toastAllDone'));
       goEdit();
     } else {
-      Util.toast(`第 ${state.photos.length} 张 ✓`);
+      Util.toast(t('toastShootDone', { n:state.photos.length }));
     }
   }
 
@@ -364,6 +549,7 @@ window.Booth = (function(){
     stopCamera();
     state.selectedId = null;
     renderEditPanels();
+    syncStripPaperControls();
     showSub('b-edit');
     composeStrip();
     updateEditButtons();
@@ -377,19 +563,23 @@ window.Booth = (function(){
   /* ---------- 上传 ---------- */
   function renderUploadThumbs(){
     const req = required();
-    $('#up-need').textContent = req;
+    const meta = ratioMeta();
     const box = $('#thumbs');
+    box.style.setProperty('--thumb-aspect', `${meta.w} / ${meta.h}`);
+    const help = $('#upload-drop-help');
+    if(help) help.textContent = t('uploadDropHelp', { n:req });
     box.innerHTML = state.photos.map((p,i) => `
       <div class="thumb">
         <img src="${p}" alt="">
         <span class="tnum">${i+1}</span>
         <div class="tbtn">
-          <button data-action="replace-photo" data-idx="${i}">替换</button>
-          <button data-action="remove-photo" data-idx="${i}">删除</button>
+          <button type="button" data-action="replace-photo" data-idx="${i}">${t('replace')}</button>
+          <button type="button" data-action="remove-photo" data-idx="${i}">${t('remove')}</button>
         </div>
       </div>`).join('');
-    $('#up-have').textContent = state.photos.length;
-    $('#up-meta').style.display = state.photos.length ? 'block' : 'none';
+    const metaBox = $('#up-meta');
+    metaBox.textContent = t('selectedCount', { n:state.photos.length });
+    metaBox.style.display = state.photos.length ? 'block' : 'none';
     $('#up-done').disabled = state.photos.length < 1;
   }
   async function handleFiles(files){
@@ -399,24 +589,38 @@ window.Booth = (function(){
     let added = 0;
     for(const f of imgs){
       if(state.photos.length >= req){
-        if(added===0) Util.toast(`该布局最多 ${req} 张，多余的已忽略`);
+        if(added===0) Util.toast(t('toastExtraIgnored', { n:req }));
         break;
       }
       let src = null;
       try{ src = await createImageBitmap(f); }
       catch(e){ src = await Util.loadImageUrl(URL.createObjectURL(f)); }
       if(src){
-        const dataURL = Util.cropTo23(src);
+        const dataURL = Util.cropToRatio(src, photoRatio());
         if(dataURL){ state.photos.push(dataURL); added++; }
         if(src.close) src.close();
       }
     }
     if(added){
       renderUploadThumbs();
-      Util.toast(state.photos.length >= req ? '照片齐啦，去拼版吧！' : `已添加，还差 ${req - state.photos.length} 张`);
+      Util.toast(state.photos.length >= req
+        ? t('toastPhotosReady')
+        : t('toastAddedLeft', { n:req - state.photos.length }));
     } else {
-      Util.toast('没有识别到可用图片');
+      Util.toast(t('toastNoImage'));
     }
+  }
+  async function addLibraryFile(file){
+    if(!file) return false;
+    if(state.photos.length >= required()){
+      Util.toast(t('toastExtraIgnored', { n:required() }));
+      return false;
+    }
+    state.origin = state.sub === 'b-edit' ? 'edit' : 'setup';
+    await handleFiles([file]);
+    renderUploadThumbs();
+    showSub('b-upload');
+    return true;
   }
 
   /* ---------- 贴纸拖拽 ---------- */
@@ -476,22 +680,23 @@ window.Booth = (function(){
   }
 
   function downloadStrip(){
-    const cv = $('#stripCanvas');
-    Util.downloadCanvas(cv, `老相馆照片条_${Util.todayFileName()}.png`);
+    const cv = document.createElement('canvas');
+    composeStrip(cv, false);
+    Util.downloadCanvas(cv, `filmlab_photostrip_${Util.todayFileName()}.png`);
   }
 
   /* ---------- 动作分发 ---------- */
-  function onAction(a, t){
+  function onAction(a, target){
     switch(a){
       case 'pick-layout':
-        state.layout = t.dataset.id;
+        state.layout = target.dataset.id;
         renderSetup(); renderEditPanels();
-        if(state.photos.length > required()) Util.toast('照片多于该布局，多余照片未使用');
+        if(state.photos.length > required()) Util.toast(t('toastExtraLayout'));
         composeStrip();
         break;
 
       case 'pick-frame':
-        state.frame = t.dataset.id;
+        state.frame = target.dataset.id;
         renderSetup(); renderEditPanels();
         composeStrip();
         break;
@@ -523,7 +728,7 @@ window.Booth = (function(){
         if(state.photos.length){
           state.photos.pop();
           updateCapMeta();
-          Util.toast('已重拍：删除上一张');
+          Util.toast(t('toastLastRemoved'));
         }
         break;
 
@@ -534,7 +739,8 @@ window.Booth = (function(){
       case 'toggle-mirror':
         state.mirror = !state.mirror;
         $('#mirror-btn').style.background = state.mirror ? '#F2D9A0' : '';
-        Util.toast(state.mirror ? '已开启镜像保存' : '已关闭镜像保存');
+        updateShootingState();
+        Util.toast(t(state.mirror ? 'toastMirrorOn' : 'toastMirrorOff'));
         break;
 
       case 'flip-cam':
@@ -556,7 +762,7 @@ window.Booth = (function(){
 
       case 'back-capture':
         if(state.photos.length && state.origin === 'setup'){
-          Util.confirmModal('离开拍摄？', `已拍摄的 ${state.photos.length} 张照片将被清空，确定要离开吗？`, () => {
+          Util.confirmModal(t('leaveTitle'), t('leaveText', { n:state.photos.length }), () => {
             stopCamera();
             state.photos = [];
             showSub('b-setup');
@@ -573,7 +779,7 @@ window.Booth = (function(){
           showSub('b-edit'); composeStrip();
         } else {
           if(state.photos.length){
-            Util.confirmModal('返回首页？', '已选的照片将被清空，确定吗？', () => {
+            Util.confirmModal(t('backTitle'), t('backText'), () => {
               state.photos = [];
               showSub('b-setup');
             });
@@ -595,31 +801,31 @@ window.Booth = (function(){
         break;
 
       case 'replace-photo':
-        $('#replace-input').dataset.idx = t.dataset.idx;
+        $('#replace-input').dataset.idx = target.dataset.idx;
         $('#replace-input').click();
         break;
 
       case 'remove-photo':
-        state.photos.splice(+t.dataset.idx, 1);
+        state.photos.splice(+target.dataset.idx, 1);
         renderUploadThumbs();
         break;
 
       case 'tab-layout': case 'tab-frame': case 'tab-sticker':
-        $$('.tab').forEach(x => x.classList.toggle('sel', x === t));
+        $$('#b-edit .tab').forEach(x => x.classList.toggle('sel', x === target));
         $('#panel-layout').style.display = a==='tab-layout' ? 'block' : 'none';
         $('#panel-frame').style.display = a==='tab-frame' ? 'block' : 'none';
         $('#panel-sticker').style.display = a==='tab-sticker' ? 'block' : 'none';
         break;
 
       case 'sticker-cat':
-        state.stickerCat = t.dataset.id;
+        state.stickerCat = target.dataset.id;
         renderStickerPanel();
         break;
 
       case 'add-emoji': {
         const g = geometry();
         const s = 110;
-        state.stickers.push({ id:state.stickerSeq++, kind:'emoji', glyph:t.dataset.glyph,
+        state.stickers.push({ id:state.stickerSeq++, kind:'emoji', glyph:target.dataset.glyph,
           x: g.W/2 + Util.rand(-60,60), y: g.H/2 + Util.rand(-160,160), s });
         state.selectedId = state.stickerSeq-1;
         updateSelbar(); composeStrip();
@@ -629,7 +835,7 @@ window.Booth = (function(){
       case 'add-text': {
         const g = geometry();
         const s = 96;
-        state.stickers.push({ id:state.stickerSeq++, kind:'text', text:t.dataset.text, color:t.dataset.color,
+        state.stickers.push({ id:state.stickerSeq++, kind:'text', text:target.dataset.text, color:target.dataset.color,
           x: g.W/2 + Util.rand(-40,40), y: g.H/2 + Util.rand(-160,160), s });
         state.selectedId = state.stickerSeq-1;
         updateSelbar(); composeStrip();
@@ -640,7 +846,7 @@ window.Booth = (function(){
         const g = geometry();
         const s = 120;
         const color = DOODLE_COLORS[Math.floor(Math.random()*DOODLE_COLORS.length)];
-        state.stickers.push({ id:state.stickerSeq++, kind:'doodle', type:t.dataset.type, color,
+        state.stickers.push({ id:state.stickerSeq++, kind:'doodle', type:target.dataset.type, color,
           x: g.W/2 + Util.rand(-60,60), y: g.H/2 + Util.rand(-160,160), s });
         state.selectedId = state.stickerSeq-1;
         updateSelbar(); composeStrip();
@@ -659,7 +865,7 @@ window.Booth = (function(){
         state.stickers = [];
         state.selectedId = null;
         updateSelbar(); composeStrip();
-        Util.toast('贴纸已清空');
+        Util.toast(t('toastStickersClear'));
         break;
 
       case 'download':
@@ -667,7 +873,7 @@ window.Booth = (function(){
         break;
 
       case 'reset-all':
-        Util.confirmModal('重新拍摄？', '当前照片与贴纸都会被清空，回到首页重新开始。', () => {
+        Util.confirmModal(t('resetTitle'), t('resetText'), () => {
           state.photos = [];
           state.stickers = [];
           state.selectedId = null;
@@ -698,6 +904,35 @@ window.Booth = (function(){
         sel.s = +t.value;
         composeStrip();
       }
+      return;
+    }
+    if(t.id === 'strip-margin'){
+      state.paperMargin = +t.value;
+      $('#strip-margin-val').textContent = t.value;
+      composeStrip();
+      return;
+    }
+    if(t.id === 'strip-gap'){
+      state.paperGap = +t.value;
+      $('#strip-gap-val').textContent = t.value;
+      composeStrip();
+      return;
+    }
+    if(t.id === 'strip-radius'){
+      state.paperRadius = +t.value;
+      $('#strip-radius-val').textContent = t.value;
+      composeStrip();
+      return;
+    }
+    if(t.id === 'strip-header-text'){
+      state.headerTitle = t.value;
+      composeStrip();
+      return;
+    }
+    if(t.id === 'strip-footer-text'){
+      state.footerText = t.value;
+      composeStrip();
+      return;
     }
   }
 
@@ -707,6 +942,7 @@ window.Booth = (function(){
     renderEditPanels();
     initCanvasDrag();
     updateCapMeta();
+    syncStripPaperControls();
     showSub('b-setup');
 
     /* 文件输入 */
@@ -722,11 +958,11 @@ window.Booth = (function(){
       let src = null;
       try{ src = await createImageBitmap(f); }catch(err){ src = await Util.loadImageUrl(URL.createObjectURL(f)); }
       if(src){
-        const dataURL = Util.cropTo23(src);
+        const dataURL = Util.cropToRatio(src, photoRatio());
         if(dataURL){
           state.photos[idx] = dataURL;
           renderUploadThumbs();
-          Util.toast('已替换');
+          Util.toast(t('toastReplace'));
         }
         if(src.close) src.close();
       }
@@ -745,13 +981,72 @@ window.Booth = (function(){
     drop.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
 
     /* 开关 */
-    $('#tg-header').addEventListener('change', e => { state.headerOn = e.target.checked; composeStrip(); });
+    $('#tg-header').addEventListener('change', e => {
+      state.headerOn = e.target.checked;
+      updateShootingState();
+      composeStrip();
+    });
     $('#tg-grain').addEventListener('change', e => { state.grainOn = e.target.checked; composeStrip(); });
+    $('#shoot-delay').addEventListener('change', e => {
+      state.delay = +e.target.value;
+      updateShootingState();
+    });
+    $('#shoot-flash').addEventListener('change', e => {
+      state.flashOn = e.target.checked;
+      updateShootingState();
+    });
+    $('#shoot-mirror').addEventListener('change', e => {
+      state.mirror = e.target.checked;
+      $('#mirror-btn').style.background = state.mirror ? '#F2D9A0' : '';
+      updateShootingState();
+    });
+    $('#shoot-date').addEventListener('change', e => {
+      state.headerOn = e.target.checked;
+      $('#tg-header').checked = state.headerOn;
+      updateShootingState();
+      composeStrip();
+    });
+    $('#custom-count').addEventListener('change', e => {
+      state.custom.count = Util.clamp(Math.round(+e.target.value || 4), 1, 12);
+      commitCustomSettings();
+    });
+    $('#custom-ratio').addEventListener('change', e => {
+      if(e.target.value === 'custom'){
+        state.custom.open = true;
+        commitCustomSettings();
+        return;
+      }
+      state.custom.open = false;
+      const [w, h] = e.target.value.split(':').map(Number);
+      state.custom.w = w;
+      state.custom.h = h;
+      commitCustomSettings();
+    });
+    ['#custom-ratio-w', '#custom-ratio-h'].forEach(selector => {
+      $(selector).addEventListener('change', e => {
+        state.custom.open = true;
+        if(selector.endsWith('-w')) state.custom.w = +e.target.value || 2;
+        else state.custom.h = +e.target.value || 3;
+        commitCustomSettings();
+      });
+    });
+    $('#strip-footer-toggle').addEventListener('change', e => {
+      state.footerOn = e.target.checked;
+      composeStrip();
+    });
+
+    document.addEventListener('filmlab:language', () => {
+      renderSetup();
+      renderEditPanels();
+      updateCapMeta();
+      renderUploadThumbs();
+      if(state.sub === 'b-edit') composeStrip();
+    });
 
     document.fonts && document.fonts.ready.then(() => {
       if($('#view-booth').classList.contains('active')) composeStrip();
     });
   }
 
-  return { init, enter, onLeave, onAction, onInput, showSub };
+  return { init, enter, onLeave, onAction, onInput, showSub, resumeCamera, addLibraryFile };
 })();

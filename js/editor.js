@@ -2,6 +2,7 @@
 window.Editor = (function(){
   const $ = Util.$, $$ = Util.$$;
   const { FILTER_PRESETS, FRAME_PRESETS, ADJUST_DEFS, DOODLES, DOODLE_COLORS, EMOJIS, TEXTS } = DATA;
+  const t = (key, vars) => I18N.t(key, vars);
 
   const defAdj = {};
   ADJUST_DEFS.forEach(d => defAdj[d.key] = 0);
@@ -13,6 +14,7 @@ window.Editor = (function(){
     filters:[], filterSeq:1,
     brand:'全部',
     frame:'polaroid', frameBorder:0, caption:true, captionText:'',
+    dateStamp:false, photoDate:Date.now(),
     stickers:[], selectedId:null, stickerSeq:1,
     stickerCat:'doodle',
     tab:'filter',
@@ -32,6 +34,9 @@ window.Editor = (function(){
       se: 0, hu: 0, gr: 0,
       bl: adj.blur/30*5,
     };
+    p.ct *= 1 + adj.sharpen/100*0.18 + adj.clarity/50*0.10;
+    p.sa *= 1 + adj.sharpen/100*0.08 + adj.clarity/50*0.06;
+    if(adj.clarity < 0) p.bl += -adj.clarity/50*1.2;
     for(const fl of state.filters){
       const f = filterPreset(fl.id);
       if(!f) continue;
@@ -72,6 +77,11 @@ window.Editor = (function(){
     if(adj.tint > 0) list.push({c:'#2FD06A', m:'soft-light', a: adj.tint/50*0.30});
     if(adj.tint < 0) list.push({c:'#E033D0', m:'soft-light', a: -adj.tint/50*0.30});
     if(adj.fade > 0) list.push({c:'#FFFFFF', m:'screen', a: adj.fade/100*0.35});
+    if(adj.highlights > 0) list.push({c:'#FFF6E8', m:'soft-light', a: adj.highlights/50*0.26});
+    if(adj.highlights < 0) list.push({c:'#17120E', m:'soft-light', a: -adj.highlights/50*0.24});
+    if(adj.shadows > 0) list.push({c:'#DCC9AE', m:'screen', a: adj.shadows/50*0.18});
+    if(adj.shadows < 0) list.push({c:'#5C4130', m:'multiply', a: -adj.shadows/50*0.16});
+    if(adj.flash > 0) list.push({c:'#FFF4DA', m:'screen', a: adj.flash/100*0.18});
     for(const fl of state.filters){
       const f = filterPreset(fl.id);
       if(!f) continue;
@@ -161,12 +171,18 @@ window.Editor = (function(){
     ctx.restore();
   }
 
-  function drawDeco(ctx, g){
+  function stampText(){
+    const d = new Date(state.photoDate || Date.now());
+    const p = value => String(value).padStart(2, '0');
+    return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())}  ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+
+  function drawDeco(ctx, g, showDateStamp = true){
     const f = g.f;
     const cx = g.W/2;
     if(f.type === 'polaroid' || f.type === 'cream'){
       if(state.caption){
-        const txt = (state.captionText || '').trim() || `老相馆 · ${Util.todayStr()}`;
+        const txt = (state.captionText || '').trim() || `FILMLAB · ${Util.todayStr()}`;
         ctx.fillStyle = f.ink;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.font = `${g.capH*0.85}px "Special Elite","ZCOOL XiaoWei","Noto Sans SC",monospace`;
@@ -181,7 +197,7 @@ window.Editor = (function(){
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = `${Math.max(14, Math.round(tabH*0.42))}px "Special Elite",monospace`;
       try{ ctx.letterSpacing = '4px'; }catch(e){}
-      ctx.fillText('PEEL-APART · 撕拉片', cx, y0 + tabH/2);
+      ctx.fillText(I18N.pair('PEEL-APART', 'PEEL-APART · 撕拉片'), cx, y0 + tabH/2);
       try{ ctx.letterSpacing = '0px'; }catch(e){}
     } else if(f.type === 'film135' || f.type === 'film120'){
       const hs = f.type === 'film135'
@@ -210,7 +226,7 @@ window.Editor = (function(){
       ctx.globalAlpha = 0.55;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = `${Math.max(10, Math.round(g.T*0.3))}px "Special Elite",monospace`;
-      ctx.fillText('FILM · 老相馆', cx, g.T/2, g.W*0.9);
+      ctx.fillText('FILMLAB · 35MM', cx, g.T/2, g.W*0.9);
       ctx.globalAlpha = 1;
     } else if(f.type === 'square' || f.type === 'shadow'){
       ctx.strokeStyle = f.ink;
@@ -218,6 +234,21 @@ window.Editor = (function(){
       ctx.lineWidth = 1;
       ctx.strokeRect(g.L-0.5, g.T-0.5, g.pw+1, g.ph+1);
       ctx.globalAlpha = 1;
+    }
+    if(state.dateStamp && showDateStamp){
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(g.L, g.T, g.pw, g.ph);
+      ctx.clip();
+      const size = Math.max(14, Math.round(Math.min(g.pw, g.ph)*0.035));
+      ctx.font = `${size}px "Special Elite",monospace`;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = '#F3A24A';
+      ctx.shadowColor = 'rgba(0,0,0,.55)';
+      ctx.shadowBlur = Math.max(2, size*0.18);
+      ctx.fillText(stampText(), g.L + g.pw - size*0.7, g.T + g.ph - size*0.65);
+      ctx.restore();
     }
   }
 
@@ -247,7 +278,7 @@ window.Editor = (function(){
     ctx.restore();
   }
 
-  function drawStickers(ctx, g){
+  function drawStickers(ctx, g, showSelection = true){
     const paper = g.f.paper;
     for(const st of state.stickers){
       ctx.save();
@@ -271,7 +302,7 @@ window.Editor = (function(){
       ctx.restore();
     }
     const sel = state.stickers.find(s => s.id === state.selectedId);
-    if(sel){
+    if(sel && showSelection){
       ctx.save();
       ctx.strokeStyle = '#C14B3C';
       ctx.globalAlpha = 0.95;
@@ -285,7 +316,7 @@ window.Editor = (function(){
     }
   }
 
-  function drawComposite(ctx, s, compare){
+  function drawComposite(ctx, s, compare, showSelection = true){
     const g = frameGeom();
     ctx.save();
     ctx.scale(s, s);
@@ -335,7 +366,7 @@ window.Editor = (function(){
     if(g.f.type !== 'none') drawDeco(ctx, g);
 
     /* 贴纸 */
-    if(!compare) drawStickers(ctx, g);
+    if(!compare) drawStickers(ctx, g, showSelection);
 
     /* 颗粒与暗角 */
     if(!compare) drawFinish(ctx, g);
@@ -373,13 +404,13 @@ window.Editor = (function(){
     if(!state.img) return;
     const g = frameGeom();
     if(g.W > 8000 || g.H > 8000){
-      Util.toast('图片太大，请换小一点的图片');
+      Util.toast(t('toastImageTooLarge'));
       return;
     }
     const cv = document.createElement('canvas');
     cv.width = g.W; cv.height = g.H;
     const ctx = cv.getContext('2d');
-    drawComposite(ctx, 1, false);
+    drawComposite(ctx, 1, false, false);
     Util.downloadCanvas(cv, `filmlab_${Util.todayFileName()}.png`);
   }
 
@@ -422,7 +453,7 @@ window.Editor = (function(){
     if(!img){
       img = await Util.loadImageUrl(URL.createObjectURL(file)).catch(()=>null);
     }
-    if(!img){ Util.toast('图片读取失败，请换一张试试'); return; }
+    if(!img){ Util.toast(t('toastImageFail')); return; }
 
     state.img = img;
     state.imgName = file.name || 'image';
@@ -431,11 +462,13 @@ window.Editor = (function(){
     state.filters = []; state.stickers = []; state.selectedId = null;
     state.frame = 'polaroid'; state.frameBorder = 0;
     state.caption = true; state.captionText = '';
+    state.dateStamp = false;
+    state.photoDate = file.lastModified || Date.now();
     state.comparing = false;
     state.sample = makeSample();
     renderAll();
     schedule();
-    Util.toast('图片已加载，开始编辑吧');
+    Util.toast(t('toastImageLoaded'));
   }
 
   /* ==================== 面板渲染 ==================== */
@@ -450,17 +483,17 @@ window.Editor = (function(){
   function renderFilterPanel(){
     const brands = ['全部', ...new Set(FILTER_PRESETS.map(f => f.brand))];
     $('#ed-brands').innerHTML = brands.map(b =>
-      `<button class="cat ${state.brand===b?'sel':''}" data-action="ed-brand" data-id="${b}">${b}</button>`).join('');
+      `<button type="button" class="cat ${state.brand===b?'sel':''}" data-action="ed-brand" data-id="${b}">${I18N.brandName(b)}</button>`).join('');
     const list = state.brand === '全部' ? FILTER_PRESETS : FILTER_PRESETS.filter(f => f.brand === state.brand);
     const sample = state.sample || placeholder();
     $('#ed-filter-grid').innerHTML = list.map(f => {
       const css = presetCss(f.css);
       const on = state.filters.some(x => x.id === f.id);
-      return `<div class="ed-fcard ${on?'on':''}" data-action="ed-filter" data-id="${f.id}">
+      return `<button type="button" class="ed-fcard ${on?'on':''}" data-action="ed-filter" data-id="${f.id}" aria-pressed="${on}">
         <div class="ed-fthumb"><img src="${sample}" style="filter:${css}" alt=""></div>
         <div class="ed-fname">${f.name}</div>
-        <div class="ed-fdesc">${f.brand} · ${f.desc}</div>
-      </div>`;
+        <div class="ed-fdesc">${I18N.brandName(f.brand)} · ${I18N.filterDesc(f.id, f.desc)}</div>
+      </button>`;
     }).join('');
     renderStack();
   }
@@ -468,7 +501,7 @@ window.Editor = (function(){
   function renderStack(){
     const box = $('#ed-stack');
     if(!state.filters.length){
-      box.innerHTML = '<div class="ed-stack-empty">点击下方滤镜可叠加多层，每层单独调强度</div>';
+      box.innerHTML = `<div class="ed-stack-empty">${t('stackEmpty')}</div>`;
       return;
     }
     box.innerHTML = state.filters.map(fl => {
@@ -476,19 +509,30 @@ window.Editor = (function(){
       return `<div class="ed-stack-item">
         <span class="ed-stack-name">${f.name}</span>
         <input type="range" min="0" max="100" step="1" value="${Math.round(fl.k*100)}" data-uid="${fl.uid}">
-        <button class="ed-stack-del" data-action="ed-del-filter" data-uid="${fl.uid}" title="移除">✕</button>
+        <button type="button" class="ed-stack-del" data-action="ed-del-filter" data-uid="${fl.uid}" title="${t('delete')}" aria-label="${t('removeFilter', { name:f.name })}">✕</button>
       </div>`;
     }).join('');
   }
 
   function renderAdjustPanel(){
-    $('#ed-adj-rows').innerHTML = ADJUST_DEFS.map(d => {
-      const v = state.adj[d.key];
-      return `<div class="adj-row">
-        <label>${d.name}</label>
-        <input type="range" min="${d.min}" max="${d.max}" step="1" value="${v}" data-ed-adj="${d.key}">
-        <span class="adj-val">${v}</span>
-      </div>`;
+    const groups = [
+      { id:'light', key:'groupLight' },
+      { id:'color', key:'groupColor' },
+      { id:'detail', key:'groupDetail' },
+    ];
+    $('#ed-adj-rows').innerHTML = groups.map((group, index) => {
+      const rows = ADJUST_DEFS.filter(d => d.group === group.id).map(d => {
+        const v = state.adj[d.key];
+        return `<div class="adj-row">
+          <label>${I18N.adjustName(d.key, d.name)}</label>
+          <input type="range" min="${d.min}" max="${d.max}" step="1" value="${v}" data-ed-adj="${d.key}">
+          <span class="adj-val">${v}</span>
+        </div>`;
+      }).join('');
+      return `<details class="adjust-group" ${index === 0 ? 'open' : ''}>
+        <summary>${t(group.key)}</summary>
+        <div class="adjust-group-body">${rows}</div>
+      </details>`;
     }).join('');
   }
 
@@ -510,21 +554,24 @@ window.Editor = (function(){
     grd.addColorStop(0, '#d8c39a'); grd.addColorStop(0.5, '#7d6242'); grd.addColorStop(1, '#4c3a24');
     x.fillStyle = grd;
     x.fillRect(g.L, g.T, g.pw, g.ph);
-    drawDeco(x, g);
+    drawDeco(x, g, false);
     x.restore();
   }
 
   function renderFramePanel(){
-    $('#ed-frame-grid').innerHTML = FRAME_PRESETS.map(f =>
-      `<div class="ed-fcard ${state.frame===f.id?'on':''}" data-action="ed-frame" data-id="${f.id}">
+    $('#ed-frame-grid').innerHTML = FRAME_PRESETS.map(f => {
+      const on = state.frame === f.id;
+      return `<button type="button" class="ed-fcard ${on?'on':''}" data-action="ed-frame" data-id="${f.id}" aria-pressed="${on}">
         <div class="ed-fthumb"><canvas width="132" height="88" data-fthumb="${f.id}"></canvas></div>
-        <div class="ed-fname">${f.name}</div>
-      </div>`).join('');
+        <div class="ed-fname">${I18N.framePresetName(f.id, f.name)}</div>
+      </button>`;
+    }).join('');
     $$('#ed-frame-grid canvas[data-fthumb]').forEach(cv => drawFrameThumb(cv, cv.dataset.fthumb));
     $('#ed-frame-border').value = state.frameBorder;
     $('#ed-border-val').textContent = state.frameBorder;
     $('#ed-caption').checked = state.caption;
     $('#ed-caption-text').value = state.captionText;
+    $('#ed-datestamp').checked = state.dateStamp;
     const f = framePreset();
     $('#ed-frame-opts').style.display = f.type === 'none' ? 'none' : 'block';
     $('#ed-caption-row').style.display = (f.deco === 'caption') ? 'flex' : 'none';
@@ -532,7 +579,7 @@ window.Editor = (function(){
 
   function renderStickerPanel(){
     const cats = [
-      {id:'doodle', name:'✏️ 手绘'}, {id:'emoji', name:'😊 表情'}, {id:'text', name:'✒️ 文字'},
+      {id:'doodle', name:t('addDoodle')}, {id:'emoji', name:t('emoji')}, {id:'text', name:t('text')},
     ];
     $('#ed-sticker-cats').innerHTML = cats.map(c =>
       `<button class="cat ${state.stickerCat===c.id?'sel':''}" data-action="ed-sticker-cat" data-id="${c.id}">${c.name}</button>`).join('');
@@ -540,14 +587,16 @@ window.Editor = (function(){
     let html = '';
     if(state.stickerCat === 'doodle'){
       html = DOODLES.map((d,i) =>
-        `<button class="sticker-btn" data-action="ed-add-doodle" data-type="${d.type}" title="${d.name}">
+        `<button class="sticker-btn" data-action="ed-add-doodle" data-type="${d.type}" title="${I18N.doodleName(d.type, d.name)}">
           <canvas width="46" height="46" data-doodle="${d.type}" data-color="${DOODLE_COLORS[i%DOODLE_COLORS.length]}"></canvas>
         </button>`).join('');
     } else if(state.stickerCat === 'emoji'){
       html = EMOJIS.map(e => `<button class="sticker-btn" data-action="ed-add-emoji" data-glyph="${e}">${e}</button>`).join('');
     } else {
-      html = TEXTS.map(t =>
-        `<button class="sticker-btn txtbtn" data-action="ed-add-text" data-text="${t.text}" data-color="${t.color}" style="color:${t.color}">${t.text}</button>`).join('');
+      html = TEXTS.map(item => {
+        const label = I18N.stickerText(item.text);
+        return `<button class="sticker-btn txtbtn" data-action="ed-add-text" data-text="${label}" data-color="${item.color}" style="color:${item.color}">${label}</button>`;
+      }).join('');
     }
     $('#ed-sticker-grid').innerHTML = html;
 
@@ -638,7 +687,7 @@ window.Editor = (function(){
   }
 
   /* ==================== 动作 ==================== */
-  function onAction(a, t){
+  function onAction(a, target){
     switch(a){
       case 'ed-open':
         $('#ed-file').click();
@@ -666,35 +715,35 @@ window.Editor = (function(){
       case 'ed-reset-adj':
         state.adj = { ...defAdj };
         renderAdjustPanel(); schedule();
-        Util.toast('已重置全部调节');
+        Util.toast(t('toastResetAdjust'));
         break;
 
       case 'ed-brand':
-        state.brand = t.dataset.id;
+        state.brand = target.dataset.id;
         renderFilterPanel();
         break;
 
       case 'ed-filter': {
-        const id = t.dataset.id;
+        const id = target.dataset.id;
         if(state.filters.some(x => x.id === id)){
-          Util.toast('该滤镜已在叠加层，可在上方调强度');
+          Util.toast(t('toastFilterExists'));
           return;
         }
         state.filters.push({ uid:state.filterSeq++, id, k:1 });
         renderFilterPanel();
         schedule();
-        Util.toast('已叠加滤镜');
+        Util.toast(t('toastFilterAdded'));
         break;
       }
 
       case 'ed-del-filter':
-        state.filters = state.filters.filter(x => x.uid !== +t.dataset.uid);
+        state.filters = state.filters.filter(x => x.uid !== +target.dataset.uid);
         renderFilterPanel();
         schedule();
         break;
 
       case 'ed-frame':
-        state.frame = t.dataset.id;
+        state.frame = target.dataset.id;
         if(!state.captionText){
           state.captionText = '';
         }
@@ -703,7 +752,7 @@ window.Editor = (function(){
         break;
 
       case 'ed-sticker-cat':
-        state.stickerCat = t.dataset.id;
+        state.stickerCat = target.dataset.id;
         renderStickerPanel();
         break;
 
@@ -711,7 +760,7 @@ window.Editor = (function(){
         if(!state.img) return;
         const g = frameGeom();
         const s = 150;
-        state.stickers.push({ id:state.stickerSeq++, kind:'emoji', glyph:t.dataset.glyph,
+        state.stickers.push({ id:state.stickerSeq++, kind:'emoji', glyph:target.dataset.glyph,
           x: g.L + g.pw/2 + Util.rand(-80,80), y: g.T + g.ph/2 + Util.rand(-100,100), s });
         state.selectedId = state.stickerSeq-1;
         updateSelbar(); schedule();
@@ -722,7 +771,7 @@ window.Editor = (function(){
         if(!state.img) return;
         const g = frameGeom();
         const s = 140;
-        state.stickers.push({ id:state.stickerSeq++, kind:'text', text:t.dataset.text, color:t.dataset.color,
+        state.stickers.push({ id:state.stickerSeq++, kind:'text', text:target.dataset.text, color:target.dataset.color,
           x: g.L + g.pw/2 + Util.rand(-60,60), y: g.T + g.ph/2 + Util.rand(-100,100), s });
         state.selectedId = state.stickerSeq-1;
         updateSelbar(); schedule();
@@ -734,7 +783,7 @@ window.Editor = (function(){
         const g = frameGeom();
         const s = 180;
         const color = DOODLE_COLORS[Math.floor(Math.random()*DOODLE_COLORS.length)];
-        state.stickers.push({ id:state.stickerSeq++, kind:'doodle', type:t.dataset.type, color,
+        state.stickers.push({ id:state.stickerSeq++, kind:'doodle', type:target.dataset.type, color,
           x: g.L + g.pw/2 + Util.rand(-80,80), y: g.T + g.ph/2 + Util.rand(-100,100), s });
         state.selectedId = state.stickerSeq-1;
         updateSelbar(); schedule();
@@ -753,11 +802,11 @@ window.Editor = (function(){
         state.stickers = [];
         state.selectedId = null;
         updateSelbar(); schedule();
-        Util.toast('贴纸已清空');
+        Util.toast(t('toastStickersClear'));
         break;
 
       case 'ed-tab-filter': case 'ed-tab-adjust': case 'ed-tab-frame': case 'ed-tab-sticker':
-        $$('#view-editor .tab').forEach(x => x.classList.toggle('sel', x === t));
+        $$('#view-editor .tab').forEach(x => x.classList.toggle('sel', x === target));
         $('#ed-panel-filter').style.display = a==='ed-tab-filter' ? 'block' : 'none';
         $('#ed-panel-adjust').style.display = a==='ed-tab-adjust' ? 'block' : 'none';
         $('#ed-panel-frame').style.display = a==='ed-tab-frame' ? 'block' : 'none';
@@ -803,6 +852,9 @@ window.Editor = (function(){
     const t = e.target;
     if(t.id === 'ed-caption'){
       state.caption = t.checked;
+      schedule();
+    } else if(t.id === 'ed-datestamp'){
+      state.dateStamp = t.checked;
       schedule();
     }
   }
@@ -864,7 +916,12 @@ window.Editor = (function(){
         schedule();
       }
     }));
+
+    document.addEventListener('filmlab:language', () => {
+      renderAll();
+      if(state.img) schedule();
+    });
   }
 
-  return { init, enter, onLeave, onAction, onInput, onChange };
+  return { init, enter, onLeave, onAction, onInput, onChange, loadFile };
 })();

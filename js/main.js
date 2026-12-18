@@ -2,13 +2,28 @@
 (function(){
   const $ = Util.$;
   const $$ = Util.$$;
+  let activeSection = 'view-booth';
 
-  function showTop(id){
-    ['view-home','view-booth','view-editor'].forEach(v => {
-      $('#'+v).classList.toggle('active', v === id);
+  function markNav(id){
+    activeSection = id;
+    $$('.nav-btn').forEach(btn => {
+      const on = btn.dataset.nav === id;
+      btn.classList.toggle('sel', on);
+      btn.setAttribute('aria-current', on ? 'page' : 'false');
     });
-    $$('.nav-btn').forEach(b => b.classList.toggle('sel', b.dataset.view === id));
-    window.scrollTo(0, 0);
+  }
+
+  function goToSection(id, smooth){
+    const section = $('#' + id);
+    if(!section) return;
+    if(id === 'view-editor') Booth.onLeave();
+    if(id === 'view-booth') Booth.enter();
+    if(id === 'view-editor') Editor.enter();
+    markNav(id);
+    section.scrollIntoView({
+      behavior:smooth && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto',
+      block:'start',
+    });
   }
 
   /* 点击分发 */
@@ -17,15 +32,29 @@
     if(!t) return;
     const a = t.dataset.action;
 
-    if(a.startsWith('nav-')){
-      let id;
-      if(a === 'nav-home') id = 'view-home';
-      else if(a === 'nav-booth') id = 'view-booth';
-      else id = 'view-editor';
-      if(id !== 'view-booth') Booth.onLeave();
-      if(id === 'view-booth') Booth.enter();
-      if(id === 'view-editor') Editor.enter();
-      showTop(id);
+    if(a === 'nav-home'){
+      window.scrollTo({ top:0, behavior:'smooth' });
+      return;
+    }
+    if(a === 'nav-booth'){
+      goToSection('view-booth', true);
+      return;
+    }
+    if(a === 'nav-editor'){
+      goToSection('view-editor', true);
+      return;
+    }
+    if(a === 'nav-library'){
+      Booth.onLeave();
+      Library.open();
+      return;
+    }
+    if(a === 'lang-toggle'){
+      I18N.set(I18N.lang === 'zh' ? 'en' : 'zh');
+      return;
+    }
+    if(a.startsWith('lib-')){
+      Library.onAction(a, t);
       return;
     }
     if(a.startsWith('ed-')){
@@ -49,11 +78,44 @@
   /* 变更分发 */
   document.addEventListener('change', e => {
     const t = e.target;
-    if(t && t.id === 'ed-caption') Editor.onChange(e);
+    if(t && t.id && t.id.startsWith('ed-')) Editor.onChange(e);
   });
+
+  /* 非原生按钮的键盘操作 */
+  document.addEventListener('keydown', e => {
+    if(e.key !== 'Enter' && e.key !== ' ') return;
+    const t = e.target.closest('[role="button"][data-action]');
+    if(!t) return;
+    e.preventDefault();
+    t.click();
+  });
+
+  /* 滚动时同步导航，并在离开照片条后释放相机 */
+  let scrollTicking = false;
+  function updateByScroll(){
+    scrollTicking = false;
+    const editor = $('#view-editor');
+    const next = editor && editor.getBoundingClientRect().top <= 120 ? 'view-editor' : 'view-booth';
+    if(next === activeSection) return;
+    if(next === 'view-editor'){
+      Booth.onLeave();
+      Editor.enter();
+    } else {
+      Booth.resumeCamera();
+    }
+    markNav(next);
+  }
+  window.addEventListener('scroll', () => {
+    if(scrollTicking) return;
+    scrollTicking = true;
+    requestAnimationFrame(updateByScroll);
+  }, { passive:true });
 
   /* 初始化 */
   Booth.init();
   Editor.init();
-  showTop('view-home');
+  Library.init();
+  Editor.enter();
+  I18N.apply();
+  markNav('view-booth');
 })();

@@ -1,125 +1,184 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#EDE1C8">
-<meta name="description" content="Filmlab 胶片暗房：照片条拼版 + 图片编辑（拍立得相纸、胶片滤镜叠加、基础调节）">
-<title>Filmlab 胶片暗房 · 照片条拼版与胶片滤镜</title>
+<meta name="theme-color" content="#F4F0E7">
+<meta name="description" content="FILMLAB Film & Photo Studio: local photo strip booth and film photo editor">
+<title>FILMLAB · Film &amp; Photo Studio</title>
+<link rel="icon" type="image/png" href="assets/filmlab-mark.png">
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=ZCOOL+XiaoWei&family=Special+Elite&family=Noto+Sans+SC:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div class="grain"></div>
+<div class="grain" aria-hidden="true"></div>
 
-<!-- ==================== 顶部导航 ==================== -->
 <header class="topnav">
   <div class="tn-inner">
-    <button class="tn-brand" data-action="nav-home">
-      <span class="film"></span>
-      <span class="tn-name font-brand">老相馆</span>
-      <span class="tn-en font-type">FILMLAB</span>
+    <button type="button" class="tn-brand" data-action="nav-home" aria-label="FILMLAB, back to top">
+      <img class="tn-logo" src="assets/filmlab-mark.png" alt="">
+      <span class="tn-name font-type">FILMLAB</span>
+      <span class="tn-tagline" data-i18n="brandTag">Film &amp; Photo Studio</span>
     </button>
-    <nav class="tn-nav">
-      <button class="nav-btn sel" data-view="view-home" data-action="nav-home">首页</button>
-      <button class="nav-btn" data-view="view-booth" data-action="nav-booth">照片条</button>
-      <button class="nav-btn" data-view="view-editor" data-action="nav-editor">图片编辑</button>
+    <nav class="tn-nav" aria-label="Main navigation">
+      <button type="button" class="nav-btn sel" data-nav="view-booth" data-action="nav-booth">
+        <span data-i18n="navPhoto">Photo Strip</span>
+      </button>
+      <button type="button" class="nav-btn" data-nav="view-editor" data-action="nav-editor">
+        <span data-i18n="navEditor">Photo Editor</span>
+      </button>
+      <button type="button" class="nav-btn nav-library" data-action="nav-library">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+        <span data-i18n="navLibrary">Local Library</span>
+        <b class="library-count" id="library-count" hidden>0</b>
+      </button>
+      <button type="button" class="lang-btn" data-action="lang-toggle" data-lang-button aria-label="Switch to Chinese">
+        <span data-lang-label>中文</span>
+      </button>
     </nav>
   </div>
 </header>
 
 <main id="app">
 
-  <!-- ==================== 首页 ==================== -->
-  <section class="view active" id="view-home">
-    <div class="wrap">
-      <header class="hero">
-        <div class="film"></div>
-        <h1 class="font-brand">胶片暗房</h1>
-        <div class="sub font-type">FILMLAB · PHOTO BOOTH &amp; EDITOR</div>
-        <div class="slogan">拍照拼版 · 拍立得相纸 · 胶片滤镜叠加 · 一键出片</div>
+  <section class="app-section booth-section" id="view-booth">
+    <div class="section-shell">
+      <header class="module-head">
+        <div>
+          <span class="module-index font-type">01 / PHOTO BOOTH</span>
+          <h1 class="font-brand" data-i18n="boothTitle">Photo Strip</h1>
+        </div>
+        <span class="module-meta" data-i18n="boothMode">Capture or upload</span>
       </header>
 
-      <div class="src-row home-cards">
-        <div class="src-card" data-action="nav-booth">
-          <span class="ico">📸</span>
-          <div class="st">照片条拼版</div>
-          <div class="sd">摄像头或相册连拍 2~8 张<br>六种布局 · 相纸配色 · 贴纸装饰</div>
-        </div>
-        <div class="src-card" data-action="nav-editor">
-          <span class="ico">🎞️</span>
-          <div class="st">图片编辑</div>
-          <div class="sd">拍立得 / 撕拉片 / 135 胶卷相纸<br>24 款胶片滤镜叠加 · 基础调节</div>
-        </div>
-      </div>
-
-      <div class="sec">
-        <div class="sec-head">
-          <h2 class="font-brand">功能一览</h2>
-          <span class="en font-type">FEATURES</span>
-        </div>
-        <div class="feat-grid">
-          <div class="feat"><span>🖼️</span><b>12 款相纸边框</b><i>拍立得 · 撕拉片 · 135/120 胶卷 · 暗房 · 电影放映</i></div>
-          <div class="feat"><span>🎨</span><b>24 款胶片滤镜</b><i>富士 · 柯达 · 理光 · 青橙电影 · 港风 · 日系</i></div>
-          <div class="feat"><span>📐</span><b>滤镜可叠加</b><i>多层叠加，每层独立调节强度</i></div>
-          <div class="feat"><span>⚙️</span><b>九项基础调节</b><i>亮度 · 对比度 · 色温 · 色调 · 褪色 · 颗粒 · 暗角</i></div>
-          <div class="feat"><span>✨</span><b>贴纸装饰</b><i>手绘 · 表情 · 文字，自由拖动缩放</i></div>
-          <div class="feat"><span>⬇️</span><b>高清导出</b><i>全部本地处理，不上传服务器，隐私安全</i></div>
-        </div>
-      </div>
-
-      <div class="foot-note font-type">FILM PHOTO BOOTH · EST. 1998 · MEMORIES IN FILM</div>
-    </div>
-  </section>
-
-  <!-- ==================== 照片条拼版 ==================== -->
-  <section class="view" id="view-booth">
-    <div class="wrap">
-
-      <!-- 拼版首页 -->
       <div class="bview active" id="b-setup">
-        <div class="sec">
-          <div class="sec-head">
-            <h2 class="font-brand">选择布局</h2>
-            <span class="en font-type">LAYOUT</span>
-            <span class="note" id="layout-note"></span>
-          </div>
-          <div class="hscroll" id="layout-cards"></div>
-        </div>
+        <div class="booth-workbench">
+          <aside class="side-rail side-rail-left" aria-label="Photo booth controls">
+            <details class="control-drawer" id="layout-drawer">
+              <summary>
+                <span class="drawer-icon" aria-hidden="true">
+                  <svg class="icon" viewBox="0 0 24 24"><rect width="7" height="18" x="3" y="3" rx="1"/><rect width="7" height="18" x="14" y="3" rx="1"/><path d="M6.5 8h0"/><path d="M17.5 8h0"/><path d="M6.5 12h0"/><path d="M17.5 12h0"/><path d="M6.5 16h0"/><path d="M17.5 16h0"/></svg>
+                </span>
+                <span class="drawer-copy">
+                  <b data-i18n="layout">Layout</b>
+                  <small><span id="layout-summary">4 Photo Strip</span> · <span id="layout-note">Needs 4 photos</span></small>
+                </span>
+                <svg class="drawer-chevron icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </summary>
+              <div class="drawer-body">
+                <div class="drawer-layouts" id="layout-cards"></div>
+                <div class="custom-layout-box">
+                  <div class="custom-layout-fields">
+                    <label>
+                      <span data-i18n="customCount">Photo count</span>
+                      <input type="number" id="custom-count" min="1" max="12" step="1" value="4">
+                    </label>
+                    <label>
+                      <span data-i18n="customRatio">Photo ratio</span>
+                      <select id="custom-ratio">
+                        <option value="2:3" selected data-i18n="ratio23">2:3 Portrait</option>
+                        <option value="3:4" data-i18n="ratio34">3:4 Portrait</option>
+                        <option value="4:5" data-i18n="ratio45">4:5 Portrait</option>
+                        <option value="1:1" data-i18n="ratio11">1:1 Square</option>
+                        <option value="4:3" data-i18n="ratio43">4:3 Landscape</option>
+                        <option value="3:2" data-i18n="ratio32">3:2 Landscape</option>
+                        <option value="16:9" data-i18n="ratio169">16:9 Wide</option>
+                        <option value="custom" data-i18n="ratioCustom">Custom ratio</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div class="custom-ratio-fields" id="custom-ratio-fields" hidden>
+                    <label><span data-i18n="ratioW">W</span><input type="number" id="custom-ratio-w" min="1" max="20" step="1" value="2"></label>
+                    <span aria-hidden="true">:</span>
+                    <label><span data-i18n="ratioH">H</span><input type="number" id="custom-ratio-h" min="1" max="20" step="1" value="3"></label>
+                  </div>
+                </div>
+              </div>
+            </details>
 
-        <div class="sec">
-          <div class="sec-head">
-            <h2 class="font-brand">相纸颜色</h2>
-            <span class="en font-type">PAPER</span>
-          </div>
-          <div class="hscroll" id="frame-chips"></div>
-        </div>
+            <details class="control-drawer" id="frame-drawer">
+              <summary>
+                <span class="drawer-swatch" id="frame-summary-swatch" aria-hidden="true"></span>
+                <span class="drawer-copy">
+                  <b data-i18n="paper">Paper</b>
+                  <small><span id="frame-summary">Cream</span> · <span data-i18n="paperCount">7 colors</span></small>
+                </span>
+                <svg class="drawer-chevron icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </summary>
+              <div class="drawer-body">
+                <div class="drawer-frames" id="frame-chips"></div>
+              </div>
+            </details>
 
-        <div class="sec">
-          <div class="sec-head">
-            <h2 class="font-brand">照片来源</h2>
-            <span class="en font-type">SOURCE</span>
-          </div>
-          <div class="src-row">
-            <div class="src-card" data-action="source-camera">
-              <span class="ico">📷</span>
-              <div class="st">相机拍摄</div>
-              <div class="sd">倒计时 3·2·1<br>连拍出片，可重拍单张</div>
+            <details class="control-drawer" id="shooting-drawer" open>
+              <summary>
+                <span class="drawer-icon" aria-hidden="true">
+                  <svg class="icon" viewBox="0 0 24 24"><path d="M12 2v4"/><path d="M12 18v4"/><path d="m4.93 4.93 2.83 2.83"/><path d="m16.24 16.24 2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><path d="m4.93 19.07 2.83-2.83"/><path d="m16.24 7.76 2.83-2.83"/><circle cx="12" cy="12" r="3"/></svg>
+                </span>
+                <span class="drawer-copy">
+                  <b data-i18n="shooting">Shooting</b>
+                  <small><span id="shooting-summary">3 sec · Flash off</span></small>
+                </span>
+                <svg class="drawer-chevron icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </summary>
+              <div class="drawer-body shooting-body">
+                <div class="shoot-select-row">
+                  <label for="shoot-delay" data-i18n="timer">Timer</label>
+                  <select id="shoot-delay">
+                    <option value="1" data-i18n="delay1">1 second</option>
+                    <option value="3" selected data-i18n="delay3">3 seconds</option>
+                    <option value="5" data-i18n="delay5">5 seconds</option>
+                    <option value="10" data-i18n="delay10">10 seconds</option>
+                  </select>
+                </div>
+                <div class="shoot-toggles">
+                  <label class="toggle"><input type="checkbox" id="shoot-flash"><span class="sw"></span><span data-i18n="flash">Flash</span></label>
+                  <label class="toggle"><input type="checkbox" id="shoot-mirror"><span class="sw"></span><span data-i18n="mirror">Mirror</span></label>
+                  <label class="toggle"><input type="checkbox" id="shoot-date" checked><span class="sw"></span><span data-i18n="dateStamp">Date stamp</span></label>
+                </div>
+              </div>
+            </details>
+          </aside>
+
+          <section class="camera-console" aria-label="Camera and photo source">
+            <div class="camera-viewfinder" id="camera-viewfinder">
+              <div class="vf-meta">
+                <span>FILMLAB CAMERA</span>
+                <span data-i18n="cameraReady">READY</span>
+              </div>
+              <span class="vf-corner vf-c1" aria-hidden="true"></span>
+              <span class="vf-corner vf-c2" aria-hidden="true"></span>
+              <span class="vf-corner vf-c3" aria-hidden="true"></span>
+              <span class="vf-corner vf-c4" aria-hidden="true"></span>
+              <div class="vf-center">
+                <svg class="vf-camera-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                <span id="camera-countdown-preview">3 · 2 · 1</span>
+              </div>
+              <div class="vf-meta vf-bottom">
+                <span id="camera-layout-label">4 FRAMES</span>
+                <span id="camera-date"></span>
+              </div>
             </div>
-            <div class="src-card" data-action="source-upload">
-              <span class="ico">🖼️</span>
-              <div class="st">上传照片</div>
-              <div class="sd">从相册选图<br>自动裁成 2:3</div>
+            <div class="camera-actions">
+              <button type="button" class="btn btn-primary camera-primary" data-action="source-camera">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                <span data-i18n="startCamera">Start camera</span>
+              </button>
+              <button type="button" class="btn camera-secondary" data-action="source-upload">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><path d="M12 3v6"/><path d="m15 6-3 3-3-3"/></svg>
+                <span data-i18n="uploadPhotos">Upload photos</span>
+              </button>
             </div>
-          </div>
+          </section>
         </div>
       </div>
 
-      <!-- 拍摄 -->
       <div class="bview" id="b-capture">
         <div class="topbar">
-          <button class="btn btn-back" data-action="back-capture">←</button>
-          <div class="t-title" id="cap-title">准备拍摄</div>
+          <button type="button" class="btn btn-back" data-action="back-capture" aria-label="Back">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <div class="t-title" id="cap-title" data-i18n="captureTitle">Take photos</div>
         </div>
 
         <div class="cap-frame" id="cap-frame">
@@ -130,74 +189,91 @@
           <div id="countdown"><span class="num">3</span></div>
           <div id="flash"></div>
           <div class="cam-error" id="cam-error" style="display:none">
-            <span class="emoji">🎞️</span>
-            <p id="cam-error-msg">无法打开相机</p>
-            <button class="btn btn-sm" data-action="retry-camera">重试</button>
-            <button class="btn btn-sm" data-action="switch-upload" style="margin-left:8px">改用上传</button>
+            <span class="cam-error-icon" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+            </span>
+            <p id="cam-error-msg"></p>
+            <div class="cam-error-actions">
+              <button type="button" class="btn btn-sm" data-action="retry-camera" data-i18n="retry">Retry</button>
+              <button type="button" class="btn btn-sm btn-ghost" data-action="switch-upload" data-i18n="switchUpload">Use upload</button>
+            </div>
           </div>
         </div>
 
-        <div class="cap-meta"><span class="p-label">第 <b id="cap-count">1</b> 张 · 共 <b id="cap-total">4</b> 张</span></div>
+        <div class="cap-meta"><span class="p-label" id="cap-counter">Shot 1 of 4</span></div>
         <div class="dots" id="cap-dots"></div>
 
         <div class="cap-ctrl">
           <div class="cap-side">
-            <button class="btn btn-back" style="width:44px;height:44px;padding:0" data-action="retake" title="重拍上一张">↺</button>
-            <button class="btn btn-back" style="width:44px;height:44px;padding:0" data-action="toggle-mirror" id="mirror-btn" title="镜像照片">⇋</button>
+            <button type="button" class="btn btn-icon" data-action="retake" aria-label="Retake last photo">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+            </button>
+            <button type="button" class="btn btn-icon" data-action="toggle-mirror" id="mirror-btn" aria-label="Toggle mirror">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 5 5-5 5V7"/><path d="m21 7-5 5 5 5V7"/><path d="M12 20v2"/><path d="M12 14v2"/><path d="M12 8v2"/><path d="M12 2v2"/></svg>
+            </button>
           </div>
-          <button class="shutter" id="shutter" data-action="shutter"></button>
+          <button type="button" class="shutter" id="shutter" data-action="shutter" aria-label="Take photo"></button>
           <div class="cap-side">
-            <button class="btn btn-back" style="width:44px;height:44px;padding:0" data-action="flip-cam" id="flip-btn" title="切换前后镜头">⟲</button>
-            <button class="btn btn-back" style="width:44px;height:44px;padding:0" data-action="cap-done" id="cap-done" title="完成">✓</button>
+            <button type="button" class="btn btn-icon" data-action="flip-cam" id="flip-btn" aria-label="Switch camera">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/></svg>
+            </button>
+            <button type="button" class="btn btn-icon" data-action="cap-done" id="cap-done" aria-label="Finish">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            </button>
           </div>
         </div>
-        <div style="text-align:center;font-size:12px;color:rgba(58,42,28,.5)">提示：预览为镜像，照片默认保存真实方向</div>
+        <p class="capture-hint" data-i18n="captureHint">Preview is mirrored. Saved photos keep the real orientation.</p>
       </div>
 
-      <!-- 上传 -->
       <div class="bview" id="b-upload">
         <div class="topbar">
-          <button class="btn btn-back" data-action="back-upload">←</button>
-          <div class="t-title">上传照片</div>
+          <button type="button" class="btn btn-back" data-action="back-upload" aria-label="Back">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <div class="t-title" data-i18n="uploadTitle">Upload photos</div>
         </div>
 
-        <div class="drop" id="drop-zone" data-action="open-file">
-          <span class="ico">🗂️</span>
-          <div class="st">点击选择 或 拖拽照片到这里</div>
-          <div class="sd">支持多选 · 自动裁剪为 2:3 竖版 · 布局需要 <b id="up-need">4</b> 张</div>
+        <div class="drop" id="drop-zone" data-action="open-file" role="button" tabindex="0">
+          <svg class="icon drop-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+          <div class="st" data-i18n="uploadDropTitle">Click to choose, or drop photos here</div>
+          <div class="sd" id="upload-drop-help"></div>
         </div>
         <input type="file" id="file-input" accept="image/*" multiple hidden>
         <input type="file" id="replace-input" accept="image/*" hidden>
 
         <div class="thumbs" id="thumbs"></div>
-        <div class="up-meta" id="up-meta" style="display:none">已选 <b id="up-have">0</b> 张</div>
+        <div class="up-meta" id="up-meta" style="display:none"></div>
 
         <div class="actions">
-          <button class="btn btn-primary btn-lg" id="up-done" data-action="up-done" disabled>拼版出片 →</button>
+          <button type="button" class="btn btn-primary btn-lg" id="up-done" data-action="up-done" disabled>
+            <span data-i18n="enterLayout">Continue to layout</span>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+          </button>
         </div>
       </div>
 
-      <!-- 拼版编辑 -->
       <div class="bview" id="b-edit">
         <div class="topbar">
-          <button class="btn btn-back" data-action="back-edit">←</button>
-          <div class="t-title">预览与编辑照片条</div>
+          <button type="button" class="btn btn-back" data-action="back-edit" aria-label="Back">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <div class="t-title" data-i18n="stripPreview">Photo Strip Preview</div>
         </div>
 
         <div class="edit-grid">
           <div class="stage">
             <div class="stage-inner">
               <canvas id="stripCanvas"></canvas>
-              <div class="stage-tip">贴纸可拖动 · 点中可调整大小或删除</div>
+              <div class="stage-tip" data-i18n="dragTip">Drag stickers. Select one to resize it.</div>
             </div>
           </div>
 
           <div class="edit-tools">
             <div class="card">
-              <div class="tabs">
-                <button class="tab sel" data-action="tab-layout">布局</button>
-                <button class="tab" data-action="tab-frame">相纸</button>
-                <button class="tab" data-action="tab-sticker">贴纸</button>
+              <div class="tabs" role="tablist" aria-label="Photo strip tools">
+                <button type="button" class="tab sel" data-action="tab-layout" data-i18n="tabLayout">Layout</button>
+                <button type="button" class="tab" data-action="tab-frame" data-i18n="tabPaper">Paper</button>
+                <button type="button" class="tab" data-action="tab-sticker" data-i18n="tabSticker">Stickers</button>
               </div>
 
               <div id="panel-layout">
@@ -206,128 +282,223 @@
 
               <div id="panel-frame" style="display:none">
                 <div class="hscroll" id="edit-frame-chips"></div>
+                <div class="strip-paper-settings">
+                  <div class="strip-paper-head">
+                    <h3 data-i18n="paperSettings">Paper settings</h3>
+                  </div>
+                  <div class="adj-row">
+                    <label for="strip-margin" data-i18n="margin">Margin</label>
+                    <input type="range" id="strip-margin" min="24" max="120" step="2" value="62">
+                    <span class="adj-val" id="strip-margin-val">62</span>
+                  </div>
+                  <div class="adj-row">
+                    <label for="strip-gap" data-i18n="gap">Gap</label>
+                    <input type="range" id="strip-gap" min="20" max="100" step="2" value="58">
+                    <span class="adj-val" id="strip-gap-val">58</span>
+                  </div>
+                  <div class="adj-row">
+                    <label for="strip-radius" data-i18n="corners">Corners</label>
+                    <input type="range" id="strip-radius" min="0" max="32" step="1" value="12">
+                    <span class="adj-val" id="strip-radius-val">12</span>
+                  </div>
+                  <div class="strip-paper-text">
+                    <label>
+                      <span data-i18n="headerTitle">Header title</span>
+                      <input type="text" id="strip-header-text" maxlength="18" value="FILMLAB">
+                    </label>
+                    <label>
+                      <span data-i18n="footerText">Footer text</span>
+                      <input type="text" id="strip-footer-text" maxlength="36" value="FILMLAB · FILM &amp; PHOTO">
+                    </label>
+                  </div>
+                  <label class="toggle"><input type="checkbox" id="strip-footer-toggle" checked><span class="sw"></span><span data-i18n="footer">Footer</span></label>
+                </div>
               </div>
 
               <div id="panel-sticker" style="display:none">
                 <div class="cats" id="sticker-cats"></div>
                 <div class="sticker-grid" id="sticker-grid"></div>
                 <div class="selbar" id="selbar" style="display:none">
-                  <span class="lbl">大小</span>
-                  <input type="range" id="sticker-size" min="36" max="300" step="2" value="110">
-                  <button class="btn btn-sm" data-action="del-sticker">删除</button>
-                  <button class="btn btn-sm btn-ghost" data-action="clear-stickers">清空</button>
+                  <span class="lbl" data-i18n="stickerSize">Size</span>
+                  <input type="range" id="sticker-size" min="36" max="300" step="2" value="110" aria-label="Sticker size">
+                  <button type="button" class="btn btn-sm" data-action="del-sticker" data-i18n="delete">Delete</button>
+                  <button type="button" class="btn btn-sm btn-ghost" data-action="clear-stickers" data-i18n="clear">Clear</button>
                 </div>
               </div>
 
               <div class="toggles">
-                <label class="toggle"><input type="checkbox" id="tg-header" checked><span class="sw"></span>页眉日期</label>
-                <label class="toggle"><input type="checkbox" id="tg-grain" checked><span class="sw"></span>胶片颗粒</label>
+                <label class="toggle"><input type="checkbox" id="tg-header" checked><span class="sw"></span><span data-i18n="headerToggle">Date header</span></label>
+                <label class="toggle"><input type="checkbox" id="tg-grain" checked><span class="sw"></span><span data-i18n="grainToggle">Film grain</span></label>
               </div>
             </div>
 
             <div class="actions">
-              <button class="btn btn-primary btn-lg" data-action="download">⬇ 下载照片条</button>
-              <div style="display:flex;gap:10px">
-                <button class="btn btn-ghost" style="flex:1" data-action="add-more-camera" id="btn-add-more-camera">📷 补拍</button>
-                <button class="btn btn-ghost" style="flex:1" data-action="add-more-upload">🖼️ 补传</button>
-                <button class="btn btn-ghost" style="flex:1" data-action="reset-all">↺ 重拍</button>
+              <button type="button" class="btn btn-primary btn-lg" data-action="download">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+                <span data-i18n="downloadStrip">Download Strip</span>
+              </button>
+              <div class="action-row">
+                <button type="button" class="btn btn-ghost" data-action="add-more-camera" id="btn-add-more-camera">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                  <span data-i18n="addCamera">Retake</span>
+                </button>
+                <button type="button" class="btn btn-ghost" data-action="add-more-upload">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                  <span data-i18n="addUpload">Add upload</span>
+                </button>
+                <button type="button" class="btn btn-ghost" data-action="reset-all">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                  <span data-i18n="resetShoot">Start over</span>
+                </button>
               </div>
             </div>
           </div>
         </div>
       </div>
-
     </div>
   </section>
 
-  <!-- ==================== 图片编辑 ==================== -->
-  <section class="view" id="view-editor">
-    <div class="ed-wrap">
+  <section class="app-section editor-section" id="view-editor">
+    <div class="section-shell ed-wrap">
+      <header class="module-head editor-module-head">
+        <div>
+          <span class="module-index font-type">02 / FILM LAB</span>
+          <h2 class="font-brand" data-i18n="editorTitle">Photo Editor</h2>
+        </div>
+        <span class="module-meta" data-i18n="editorMeta">On-device</span>
+      </header>
+
       <div class="ed-stage" id="ed-stage">
-        <div class="ed-drop" id="ed-drop" data-action="ed-open">
-          <span class="ico">🖼️</span>
-          <div class="st">点击选择 或 拖拽图片到此处</div>
-          <div class="sd">支持 JPG / PNG / WebP · 超大图自动压缩 · 全程本地处理</div>
+        <div class="ed-drop" id="ed-drop" data-action="ed-open" role="button" tabindex="0">
+          <svg class="icon ed-drop-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><path d="M12 3v6"/><path d="m15 6-3 3-3-3"/></svg>
+          <div class="st" data-i18n="editorDropTitle">Click to choose, or drop an image here</div>
+          <div class="sd" data-i18n="editorDropHelp">JPG / PNG / WebP · large images are resized locally</div>
         </div>
         <canvas id="ed-canvas"></canvas>
       </div>
 
       <div class="ed-tools">
         <div class="card">
-          <div class="tabs">
-            <button class="tab sel" data-action="ed-tab-filter">滤镜</button>
-            <button class="tab" data-action="ed-tab-adjust">调节</button>
-            <button class="tab" data-action="ed-tab-frame">相纸</button>
-            <button class="tab" data-action="ed-tab-sticker">贴纸</button>
+          <div class="tabs" role="tablist" aria-label="Photo editor tools">
+            <button type="button" class="tab sel" data-action="ed-tab-filter" data-i18n="filter">Filters</button>
+            <button type="button" class="tab" data-action="ed-tab-adjust" data-i18n="adjust">Adjust</button>
+            <button type="button" class="tab" data-action="ed-tab-frame" data-i18n="frame">Frame</button>
+            <button type="button" class="tab" data-action="ed-tab-sticker" data-i18n="sticker">Stickers</button>
           </div>
 
-          <!-- 滤镜面板 -->
           <div id="ed-panel-filter">
             <div class="cats" id="ed-brands"></div>
             <div class="ed-stack" id="ed-stack"></div>
             <div class="ed-filter-grid" id="ed-filter-grid"></div>
           </div>
 
-          <!-- 调节面板 -->
           <div id="ed-panel-adjust" style="display:none">
-            <div id="ed-adj-rows"></div>
+            <div class="adjust-groups" id="ed-adj-rows"></div>
             <div class="ed-quick">
-              <button class="btn btn-sm" data-action="ed-rot">⟳ 旋转90°</button>
-              <button class="btn btn-sm" data-action="ed-flip-h">⇋ 水平翻转</button>
-              <button class="btn btn-sm" data-action="ed-flip-v">⇵ 垂直翻转</button>
-              <button class="btn btn-sm btn-ghost" data-action="ed-reset-adj">重置全部</button>
+              <button type="button" class="btn btn-sm" data-action="ed-rot">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <span data-i18n="rotate">Rotate 90°</span>
+              </button>
+              <button type="button" class="btn btn-sm" data-action="ed-flip-h">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 5 5-5 5V7"/><path d="m21 7-5 5 5 5V7"/><path d="M12 20v2"/><path d="M12 14v2"/><path d="M12 8v2"/><path d="M12 2v2"/></svg>
+                <span data-i18n="flipH">Flip horizontal</span>
+              </button>
+              <button type="button" class="btn btn-sm" data-action="ed-flip-v">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 3 5 5 5-5H7"/><path d="m7 21 5-5 5 5H7"/><path d="M20 12h2"/><path d="M14 12h2"/><path d="M8 12h2"/><path d="M2 12h2"/></svg>
+                <span data-i18n="flipV">Flip vertical</span>
+              </button>
+              <button type="button" class="btn btn-sm btn-ghost" data-action="ed-reset-adj" data-i18n="resetAdjust">Reset adjustments</button>
             </div>
           </div>
 
-          <!-- 相纸面板 -->
           <div id="ed-panel-frame" style="display:none">
             <div class="ed-frame-grid" id="ed-frame-grid"></div>
             <div class="ed-frame-opts" id="ed-frame-opts">
               <div class="adj-row">
-                <label>边框粗细</label>
+                <label for="ed-frame-border" data-i18n="frameBorder">Border width</label>
                 <input type="range" id="ed-frame-border" min="0" max="60" step="1" value="0">
                 <span class="adj-val" id="ed-border-val">0</span>
               </div>
               <div class="ed-caption-row" id="ed-caption-row">
-                <label class="toggle"><input type="checkbox" id="ed-caption" checked><span class="sw"></span>底部文字</label>
-                <input type="text" id="ed-caption-text" placeholder="自定义文字（留空用默认）" maxlength="30">
+                <label class="toggle"><input type="checkbox" id="ed-caption" checked><span class="sw"></span><span data-i18n="captionToggle">Bottom text</span></label>
+                <input type="text" id="ed-caption-text" data-i18n-placeholder="captionPlaceholder" placeholder="Leave blank for default text" maxlength="30">
               </div>
+            </div>
+            <div class="ed-stamp-row">
+              <label class="toggle"><input type="checkbox" id="ed-datestamp"><span class="sw"></span><span data-i18n="dateStamp">Date stamp</span></label>
             </div>
           </div>
 
-          <!-- 贴纸面板 -->
           <div id="ed-panel-sticker" style="display:none">
             <div class="cats" id="ed-sticker-cats"></div>
             <div class="sticker-grid" id="ed-sticker-grid"></div>
             <div class="selbar" id="ed-selbar" style="display:none">
-              <span class="lbl">大小</span>
-              <input type="range" id="ed-sticker-size" min="40" max="500" step="2" value="150">
-              <button class="btn btn-sm" data-action="ed-del-sticker">删除</button>
-              <button class="btn btn-sm btn-ghost" data-action="ed-clear-stickers">清空</button>
+              <span class="lbl" data-i18n="stickerSize">Size</span>
+              <input type="range" id="ed-sticker-size" min="40" max="500" step="2" value="150" aria-label="Sticker size">
+              <button type="button" class="btn btn-sm" data-action="ed-del-sticker" data-i18n="delete">Delete</button>
+              <button type="button" class="btn btn-sm btn-ghost" data-action="ed-clear-stickers" data-i18n="clear">Clear</button>
             </div>
           </div>
         </div>
 
         <div class="ed-actions">
-          <button class="btn btn-primary btn-lg" data-action="ed-download">⬇ 导出 PNG</button>
+          <button type="button" class="btn btn-primary btn-lg" data-action="ed-download">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+            <span data-i18n="exportPng">Export PNG</span>
+          </button>
           <div class="ed-actions-row">
-            <button class="btn btn-ghost" data-action="ed-open" id="ed-open-btn">📂 打开图片</button>
-            <button class="btn btn-ghost" id="ed-compare">👁 按住对比原图</button>
+            <button type="button" class="btn btn-ghost" data-action="ed-open" id="ed-open-btn">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6"/><path d="M18 2v8"/><path d="M14 6h8"/></svg>
+              <span data-i18n="openImage">Open image</span>
+            </button>
+            <button type="button" class="btn btn-ghost" id="ed-compare">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span data-i18n="compareOriginal">Hold to compare</span>
+            </button>
             <span class="ed-info" id="ed-info"></span>
           </div>
         </div>
       </div>
     </div>
-    <input type="file" id="ed-file" accept="image/*" hidden>
   </section>
-
 </main>
 
-<div id="toast"></div>
+<dialog class="library-dialog" id="library-dialog" aria-labelledby="library-title">
+  <div class="library-panel">
+    <header class="library-head">
+      <div>
+        <span class="module-index font-type">LOCAL / INDEXEDDB</span>
+        <h2 class="font-brand" id="library-title" data-i18n="libraryTitle">Local Library</h2>
+      </div>
+      <button type="button" class="btn btn-icon" data-action="lib-close" aria-label="Close" data-i18n-aria="close">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </header>
+    <div class="library-toolbar">
+      <label class="btn btn-primary library-add">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg>
+        <span data-i18n="libraryAdd">Add photos</span>
+        <input type="file" id="library-file" accept="image/*" multiple hidden>
+      </label>
+      <p data-i18n="libraryPrivate">Saved only in this browser on this device. Nothing is synced or uploaded.</p>
+    </div>
+    <div class="library-empty" id="library-empty">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+      <h3 data-i18n="libraryEmptyTitle">Your local library is empty</h3>
+      <p data-i18n="libraryEmptyHelp">Add photos from your device gallery or files.</p>
+    </div>
+    <div class="library-grid" id="library-grid"></div>
+  </div>
+</dialog>
+
+<input type="file" id="ed-file" accept="image/*" hidden>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="modal-root"></div>
 
 <script src="js/data.js"></script>
 <script src="js/util.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/library.js"></script>
 <script src="js/booth.js"></script>
 <script src="js/editor.js"></script>
 <script src="js/main.js"></script>
