@@ -93,6 +93,8 @@ window.I18N = (function(){
       replace:'Replace',
       remove:'Remove',
       stripPreview:'Photo Strip Preview',
+      stripFit:'Fit to window',
+      stripActual:'100%',
       dragTip:'Drag stickers. Select one to resize it.',
       tabLayout:'Layout',
       tabPaper:'Paper',
@@ -298,6 +300,8 @@ window.I18N = (function(){
       replace:'替换',
       remove:'删除',
       stripPreview:'照片条预览',
+      stripFit:'适应窗口',
+      stripActual:'100%',
       dragTip:'拖动贴纸，选中后可调整大小。',
       tabLayout:'布局',
       tabPaper:'相纸',
@@ -378,7 +382,7 @@ window.I18N = (function(){
       libraryFailed:'无法保存到本地相册',
       libraryDimension:'{w} × {h}',
       close:'关闭',
-      languageButton:'EN',
+      languageButton:'English (Beta)',
       languageAria:'切换到英文',
       toastImageLoaded:'图片已加载，开始编辑吧',
       toastFilterAdded:'已叠加滤镜',
@@ -497,7 +501,7 @@ window.I18N = (function(){
   const saved = (() => {
     try{ return localStorage.getItem(KEY); }catch(e){ return null; }
   })();
-  let lang = saved === 'zh' ? 'zh' : 'en';
+  let lang = saved === 'en' ? 'en' : 'zh';
 
   function t(key, vars){
     let text = (dict[lang] && dict[lang][key]) || (dict.en[key] || key);

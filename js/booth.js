@@ -966,6 +966,13 @@ window.Booth = (function(){
         renderUploadThumbs();
         break;
 
+      case 'strip-fit': case 'strip-actual': {
+        const wrap = $('#b-edit');
+        wrap.classList.toggle('strip-fit', a === 'strip-fit');
+        $('#b-edit .strip-zoom button').forEach(x => x.classList.toggle('sel', x === target));
+        break;
+      }
+
       case 'tab-layout': case 'tab-frame': case 'tab-sticker':
         $$('#b-edit .tab').forEach(x => x.classList.toggle('sel', x === target));
         $('#panel-layout').style.display = a==='tab-layout' ? 'block' : 'none';

@@ -2714,3 +2714,15 @@ input:focus-visible,
     transition-duration:.01ms !important;
   }
 }
+
+/* 2026-12-23 FILMLAB review: strip preview fit-to-window + sticky tools; 2-column booth */
+.strip-zoom{display:flex;gap:6px;margin-left:auto;align-items:center}
+.strip-zoom .btn{min-height:32px;padding:5px 10px;font-size:11px}
+@media (min-width:900px){
+  .edit-tools{position:sticky;top:86px;align-self:start;max-height:calc(100vh - 100px);overflow:auto;padding-bottom:3px}
+}
+#b-edit.strip-fit .stage-inner{width:fit-content;max-width:100%}
+#b-edit.strip-fit #stripCanvas{width:auto;height:auto;max-width:100%;max-height:calc(100vh - 200px)}
+@media (min-width:821px){
+  .booth-workbench{max-width:720px;grid-template-columns:minmax(270px,300px) minmax(320px,380px)}
+}
