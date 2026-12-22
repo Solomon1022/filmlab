@@ -121,6 +121,9 @@ window.Booth = (function(){
     if(id === 'b-capture'){
       syncCaptureAspect();
       syncLiveFilter();
+      const sb = $('#capture-start-btn');
+      if(sb) sb.disabled = !state.stream;
+      requestAnimationFrame(scrollSelectedCaptureFilter);
     }
     window.scrollTo(0, 0);
   }
@@ -362,18 +365,28 @@ window.Booth = (function(){
       <span class="booth-filter-name">${name}</span>
     </button>`;
   }
+  function scrollSelectedCaptureFilter(){
+    const grid = $('#capture-filter-grid');
+    if(!grid || grid.offsetParent === null) return;
+    const sel = grid.querySelector('.booth-filter-btn.sel');
+    if(sel) sel.scrollIntoView({block:'nearest', inline:'center'});
+  }
   function renderBoothFilters(){
-    const grid = $('#booth-filter-grid');
-    if(!grid) return;
-    grid.innerHTML = boothFilterCardHTML(null) + FILTER_PRESETS.map(boothFilterCardHTML).join('');
+    const grids = [$('#booth-filter-grid'), $('#capture-filter-grid')].filter(Boolean);
+    if(!grids.length) return;
+    const html = boothFilterCardHTML(null) + FILTER_PRESETS.map(boothFilterCardHTML).join('');
+    grids.forEach(grid => { grid.innerHTML = html; });
     const preset = filterOf(state.filterId);
     const summary = $('#booth-filter-summary');
     if(summary) summary.textContent = preset ? I18N.filterName(preset.id, preset.name) : t('filterNone');
+    if($('#capture-filter-grid') && $('#capture-filter-grid').offsetParent !== null) requestAnimationFrame(scrollSelectedCaptureFilter);
   }
   function syncLiveFilter(){
     const preset = filterOf(state.filterId);
     const video = $('#video');
     const overlay = $('#live-filter-overlay');
+    const filterName = $('#capture-filter-name');
+    if(filterName) filterName.textContent = preset ? I18N.filterName(preset.id, preset.name) : t('filterNone');
     if(video) video.style.filter = preset ? presetCss(preset) : 'none';
     if(overlay){
       overlay.innerHTML = preset
@@ -566,6 +579,8 @@ window.Booth = (function(){
   async function startCamera(facing){
     const video = $('#video');
     if(!video) return false;
+    const startShootBtn = $('#capture-start-btn');
+    if(startShootBtn) startShootBtn.disabled = true;
     $('#cam-error').style.display = 'none';
     video.style.display = 'block';
     if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
@@ -582,7 +597,9 @@ window.Booth = (function(){
       state.facing = facing || state.facing;
       video.srcObject = stream;
       await video.play().catch(()=>{});
+      syncLiveFilter();
       $('#shutter').classList.remove('disabled');
+      if(startShootBtn) startShootBtn.disabled = false;
       return true;
     }catch(err){
       stopCamera();
@@ -593,12 +610,16 @@ window.Booth = (function(){
     }
   }
   function stopCamera(){
+    const sb = $('#capture-start-btn');
+    if(sb) sb.disabled = true;
     if(state.stream){
       state.stream.getTracks().forEach(t => t.stop());
       state.stream = null;
     }
   }
   function showCamError(msg){
+    const sb = $('#capture-start-btn');
+    if(sb) sb.disabled = true;
     $('#cam-error').style.display = 'block';
     $('#cam-error-msg').innerHTML = msg;
     $('#video').style.display = 'none';
@@ -607,6 +628,7 @@ window.Booth = (function(){
 
   async function countdownAndShoot(){
     if(state.shooting) return;
+    if(!state.stream){ Util.toast(t('cameraNotReady')); return; }
     state.shooting = true;
     const cdn = $('#countdown');
     for(let n = state.delay; n >= 1; n--){
@@ -843,6 +865,10 @@ window.Booth = (function(){
         state.selectedId = null;
         renderUploadThumbs();
         showSub('b-upload');
+        break;
+
+      case 'start-shoot':
+        countdownAndShoot();
         break;
 
       case 'shutter':
