@@ -2736,3 +2736,5 @@ input:focus-visible,
 @media (max-width:900px){.export-opt.export-quality{display:none}}
 
 .topnav a.nav-btn{text-decoration:none;display:inline-flex;align-items:center}
+
+.export-act{cursor:pointer;font:inherit}.export-act:hover{border-color:var(--red);color:var(--red)}

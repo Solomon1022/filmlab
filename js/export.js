@@ -20,3 +20,24 @@
   window.addEventListener('load', ()=>{ syncUI(); scheduleEstimate(); });
   document.addEventListener('filmlab:language', scheduleEstimate);
 })();
+
+  async function exportBlob(){ const cv=currentCanvas(); if(!cv){ Util.toast('先在编辑器、照片条或 Instagram 主题里生成图片'); return null; } return await new Promise(res=>cv.toBlob(res, FILMLAB_EXPORT.mime, FILMLAB_EXPORT.quality)); }
+  async function copyCurrent(){
+    const blob=await exportBlob(); if(!blob) return;
+    try{
+      if(navigator.clipboard && window.ClipboardItem){ await navigator.clipboard.write([new ClipboardItem({[blob.type]:blob})]); Util.toast('图片已复制到剪贴板'); return; }
+    }catch(err){}
+    Util.toast('当前浏览器不支持复制图片，请用导出按钮');
+  }
+  async function shareCurrent(){
+    const blob=await exportBlob(); if(!blob) return;
+    try{
+      const file=new File([blob],'filmlab-share.'+FILMLAB_EXPORT.ext,{type:blob.type});
+      if(navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))){ await navigator.share({files:[file],title:'FILMLAB'}); return; }
+    }catch(err){ if(err && err.name==='AbortError') return; }
+    Util.toast('当前浏览器不支持文件分享，请用导出按钮');
+  }
+  document.addEventListener('click', function(e){
+    if(e.target && e.target.id==='export-copy') copyCurrent();
+    else if(e.target && e.target.id==='export-share') shareCurrent();
+  });
