@@ -449,17 +449,8 @@
     if(!ready){ say('素材还在加载'); return; }
     const cv = $('#ig-canvas');
     const filename = TPL[state.tpl].file;
-    cv.toBlob(blob=>{
-      if(!blob){ say('导出失败，请再试一次'); return; }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = filename;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(()=>URL.revokeObjectURL(url), 1500);
-      say('已导出 ' + filename + ' · ' + cv.width + ' × ' + cv.height);
-    }, 'image/png');
+    Util.downloadCanvas(cv, filename);
   }
-
   function bind(){
     $$('.ig-chip').forEach(b=>b.addEventListener('click', ()=>{
       state.tpl = b.dataset.tpl;

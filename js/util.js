@@ -193,17 +193,18 @@ window.Util = (function(){
 
   /* 画布下载 PNG */
   function downloadCanvas(cv, filename){
+    const ex = window.FILMLAB_EXPORT || { mime:'image/png', ext:'png', quality:0.92 };
     cv.toBlob(blob => {
       if(!blob){ toast(window.I18N ? I18N.t('toastGenerateFail') : '生成失败，请重试'); return; }
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = filename;
+      a.download = String(filename).replace(/\.[^.]+$/, '.' + ex.ext);
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      toast(window.I18N ? I18N.t('toastSaved') : '已保存 ✓');
-    }, 'image/png');
+      toast((window.I18N ? I18N.t('toastSaved') : '已保存 ✓') + ' · ' + (blob.size/1024).toFixed(0) + ' KB');
+    }, ex.mime, ex.quality);
   }
 
   return {

@@ -2726,3 +2726,11 @@ input:focus-visible,
 @media (min-width:821px){
   .booth-workbench{max-width:720px;grid-template-columns:minmax(270px,300px) minmax(320px,380px)}
 }
+
+/* export format/quality options in top nav */
+.export-opt{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-soft);border:1px solid var(--line);border-radius:6px;padding:4px 8px;white-space:nowrap}
+.export-opt select{border:0;background:transparent;color:var(--ink);font:inherit}
+.export-opt input[type=range]{width:62px;accent-color:var(--red)}
+.export-opt b{font-weight:500;min-width:18px}
+.export-est{font:10px var(--mono,monospace);color:var(--ink-soft);white-space:nowrap}
+@media (max-width:900px){.export-opt.export-quality{display:none}}
