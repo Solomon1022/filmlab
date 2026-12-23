@@ -850,9 +850,9 @@ window.Editor = (function(){
     const cards = grid.querySelectorAll('.ed-fcard');
     if(cards.length > 9){
       grid.classList.add('is-scroll');
-      const top = grid.getBoundingClientRect().top;
-      const bottom = cards[8].getBoundingClientRect().bottom;
-      grid.style.maxHeight = Math.ceil(bottom - top) + 'px';
+      /* Not affected by scroll position: 3 rows of cards + the grid's row gap. getBoundingClientRect made this shrink after the list was scrolled. */
+      const rowGap = parseFloat(getComputedStyle(grid).rowGap) || 0;
+      grid.style.maxHeight = Math.ceil(cards[0].offsetHeight * 3 + rowGap * 2) + 'px';
     } else {
       grid.classList.remove('is-scroll');
       grid.style.maxHeight = '';
