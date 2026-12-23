@@ -54,25 +54,47 @@ window.TPL_ENGINE = (function(){
     ctx.globalAlpha = 1;
   }
 
-  function drawImageCover(ctx, img, x, y, w, h, zoom, ox, oy, flipH, flipV){
+  function drawImageCover(ctx, img, x, y, w, h, zoom, ox, oy, flipH, flipV, rotate){
     const iw = img.naturalWidth || img.width || 0;
     const ih = img.naturalHeight || img.height || 0;
     if(!iw || !ih) return;
     const z = (typeof zoom === 'number' && isFinite(zoom)) ? Math.max(1, Math.min(3, zoom)) : 1;
-    const s = Math.max(w/iw, h/ih) * z;
-    const dw = iw*s, dh = ih*s;
+    const rot = (typeof rotate === 'number' && isFinite(rotate)) ? rotate : 0;
+    const rad = rot * Math.PI / 180;
+    const ac = Math.abs(Math.cos(rad)), as = Math.abs(Math.sin(rad));
+    const s0 = Math.max(w/iw, h/ih) * z;
+    const dw0 = iw*s0, dh0 = ih*s0;
+    /* Keep a rotated photo covering the whole slot: expand just enough for the rotation. */
+    let cvr = 1;
+    if(rot){ cvr = Math.max((w*ac + h*as) / dw0, (w*as + h*ac) / dh0, 1); }
+    const sc = s0 * cvr;
+    const dw = iw*sc, dh = ih*sc;
     const maxX = Math.max(0, (dw-w)/2), maxY = Math.max(0, (dh-h)/2);
     const sx = Math.max(-maxX, Math.min(maxX, (ox || 0)*w));
     const sy = Math.max(-maxY, Math.min(maxY, (oy || 0)*h));
-    if(flipH || flipV){
+    if(rot || flipH || flipV){
       ctx.save();
       ctx.translate(x + w/2 + sx, y + h/2 + sy);
+      if(rot) ctx.rotate(rad);
       ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
       ctx.drawImage(img, -dw/2, -dh/2, dw, dh);
       ctx.restore();
     } else {
       ctx.drawImage(img, x + (w-dw)/2 + sx, y + (h-dh)/2 + sy, dw, dh);
     }
+  }
+  function photoToneCss(pa){
+    if(!pa) return '';
+    let out = '';
+    const b = pa.brightness == null ? 1 : +pa.brightness;
+    const ct = pa.contrast == null ? 1 : +pa.contrast;
+    const sa = pa.saturation == null ? 1 : +pa.saturation;
+    if(b !== 1) out += ' brightness(' + b + ')';
+    if(ct !== 1) out += ' contrast(' + ct + ')';
+    if(sa !== 1) out += ' saturate(' + sa + ')';
+    if(+pa.blur > 0) out += ' blur(' + (+pa.blur) + 'px)';
+    if(pa.grayscale) out += ' grayscale(1)';
+    return out;
   }
 
   /* ---- 背景（含上下硬切/左右双栏的固定纸区、窗格的格底） ---- */
@@ -226,8 +248,8 @@ window.TPL_ENGINE = (function(){
     const ho = halftoneOpts(tpl, st, idx);
     if(ho.on) source = halftoneFor(img, ho);
     const padj = (st.photoAdj && st.photoAdj[tpl.id] && st.photoAdj[tpl.id][idx]) || {};
-    ctx.filter = slotFilter(st, tpl, idx);
-    drawImageCover(ctx, source, x+pad, y+pad, sw-2*pad, sh-2*pad, padj.zoom || 1, padj.x || 0, padj.y || 0, !!padj.flipH, !!padj.flipV);
+    ctx.filter = slotFilter(st, tpl, idx) + photoToneCss(padj);
+    drawImageCover(ctx, source, x+pad, y+pad, sw-2*pad, sh-2*pad, padj.zoom || 1, padj.x || 0, padj.y || 0, !!padj.flipH, !!padj.flipV, padj.rotate || 0);
     ctx.filter = 'none';
     ctx.restore();
   }

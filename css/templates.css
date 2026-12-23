@@ -127,3 +127,5 @@
 .tpl-photo-drag-hint{flex:1 1 160px;color:var(--ink-soft);font-size:10px;line-height:1.55}
 #tpl-canvas{touch-action:none;cursor:grab}
 #tpl-canvas:active{cursor:grabbing}
+
+.tpl-subhead{margin:12px 0 6px;color:var(--red);font:600 10px var(--mono);letter-spacing:.14em;text-transform:uppercase}

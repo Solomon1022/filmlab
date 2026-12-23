@@ -77,7 +77,7 @@ window.TemplateTheme = (function(){
     if(state.activeSlot < 0 || state.activeSlot >= t.slots) state.activeSlot = 0;
     return arr[state.activeSlot];
   }
-  const ADJ_DEFAULTS = { zoom:1, x:0, y:0, flipH:false, flipV:false };
+  const ADJ_DEFAULTS = { zoom:1, x:0, y:0, flipH:false, flipV:false, rotate:0, brightness:1, contrast:1, saturation:1, blur:0, grayscale:false };
   function adjList(t){
     t = t || tpl();
     if(!state.photoAdj[t.id]) state.photoAdj[t.id] = [];
@@ -96,6 +96,17 @@ window.TemplateTheme = (function(){
     const yv = document.getElementById('tpl-photo-y-val'); if(yv) yv.textContent = String(Math.round(a.y*100));
     const fh = document.getElementById('tpl-photo-fliph'); if(fh) fh.checked = !!a.flipH;
     const fv = document.getElementById('tpl-photo-flipv'); if(fv) fv.checked = !!a.flipV;
+    const rt = document.getElementById('tpl-photo-rotate'); if(rt) rt.value = Math.round(a.rotate || 0);
+    const rv = document.getElementById('tpl-photo-rotate-val'); if(rv) rv.textContent = Math.round(a.rotate || 0)+'°';
+    const b = document.getElementById('tpl-photo-brightness'); if(b) b.value = Math.round((a.brightness==null?1:a.brightness)*100);
+    const bv = document.getElementById('tpl-photo-brightness-val'); if(bv) bv.textContent = Math.round((a.brightness==null?1:a.brightness)*100)+'%';
+    const co = document.getElementById('tpl-photo-contrast'); if(co) co.value = Math.round((a.contrast==null?1:a.contrast)*100);
+    const cov = document.getElementById('tpl-photo-contrast-val'); if(cov) cov.textContent = Math.round((a.contrast==null?1:a.contrast)*100)+'%';
+    const sa = document.getElementById('tpl-photo-saturation'); if(sa) sa.value = Math.round((a.saturation==null?1:a.saturation)*100);
+    const sav = document.getElementById('tpl-photo-saturation-val'); if(sav) sav.textContent = Math.round((a.saturation==null?1:a.saturation)*100)+'%';
+    const bl = document.getElementById('tpl-photo-blur'); if(bl) bl.value = a.blur || 0;
+    const blv = document.getElementById('tpl-photo-blur-val'); if(blv) blv.textContent = String(a.blur || 0);
+    const gr = document.getElementById('tpl-photo-grayscale'); if(gr) gr.checked = !!a.grayscale;
   }
   function selectSlot(i){
     const t = tpl(); if(i < 0 || i >= t.slots) return;
@@ -433,16 +444,18 @@ window.TemplateTheme = (function(){
     syncHalftoneUI();
 
     // 2026-12-24: per-photo zoom / position / flips, plus direct drag & wheel on the preview canvas.
-    [['tpl-photo-zoom','zoom',100],['tpl-photo-x','x',100],['tpl-photo-y','y',100]].forEach(([id,key,scale]) => {
+    [['tpl-photo-zoom','zoom',100],['tpl-photo-x','x',100],['tpl-photo-y','y',100],['tpl-photo-rotate','rotate',1],['tpl-photo-brightness','brightness',100],['tpl-photo-contrast','contrast',100],['tpl-photo-saturation','saturation',100],['tpl-photo-blur','blur',1]].forEach(([id,key,scale]) => {
       const el = document.getElementById(id); if(!el) return;
       el.addEventListener('input', () => { activeAdj()[key] = Number(el.value) / scale; syncTransformUI(); renderAll(); });
     });
     const phReset = document.getElementById('tpl-photo-reset');
-    if(phReset) phReset.addEventListener('click', () => { const a = activeAdj(); a.zoom = 1; a.x = 0; a.y = 0; a.flipH = false; a.flipV = false; syncTransformUI(); renderAll(); });
+    if(phReset) phReset.addEventListener('click', () => { Object.assign(activeAdj(), ADJ_DEFAULTS); syncTransformUI(); renderAll(); });
     const phFlipH = document.getElementById('tpl-photo-fliph');
     if(phFlipH) phFlipH.addEventListener('change', () => { activeAdj().flipH = phFlipH.checked; syncTransformUI(); renderAll(); });
     const phFlipV = document.getElementById('tpl-photo-flipv');
     if(phFlipV) phFlipV.addEventListener('change', () => { activeAdj().flipV = phFlipV.checked; syncTransformUI(); renderAll(); });
+    const phGray = document.getElementById('tpl-photo-grayscale');
+    if(phGray) phGray.addEventListener('change', () => { activeAdj().grayscale = phGray.checked; syncTransformUI(); renderAll(); });
     syncTransformUI();
 
     const tplCanvas = document.getElementById('tpl-canvas');
@@ -492,7 +505,7 @@ window.TemplateTheme = (function(){
       }, { passive:false });
       tplCanvas.addEventListener('dblclick', e => {
         const i = slotAt(e); if(i >= 0 && i !== state.activeSlot) selectSlot(i);
-        const a = activeAdj(); a.zoom = 1; a.x = 0; a.y = 0; a.flipH = false; a.flipV = false;
+        Object.assign(activeAdj(), ADJ_DEFAULTS);
         syncTransformUI(); renderAll();
       });
     }
