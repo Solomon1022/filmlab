@@ -268,6 +268,8 @@ window.Library = (function(){
     const id = target.dataset.id;
     if(action === 'lib-close'){
       close();
+    } else if(action === 'lib-open'){
+      open();
     } else if(action === 'lib-edit'){
       editRecord(id);
     } else if(action === 'lib-booth'){
