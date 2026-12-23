@@ -12,7 +12,7 @@ window.Booth = (function(){
     headerTitle:'FILMLAB', footerOn:true, footerText:'FILMLAB · FILM & PHOTO',
     headerOn:true, grainOn:true,
     mirror:false, flashOn:false, delay:3, facing:'user',
-    origin:'setup', shooting:false, stream:null,
+    origin:'setup', shooting:false, stream:null, retakeAt:-1,
     sub:'b-setup',
   };
 
@@ -554,12 +554,12 @@ window.Booth = (function(){
   /* ---------- 拍摄 ---------- */
   function updateCapMeta(){
     const req = required();
-    const shot = Math.min(state.photos.length+1, req);
+    const shot = state.retakeAt >= 0 ? state.retakeAt + 1 : Math.min(state.photos.length+1, req);
     $('#cap-title').textContent = t('shotOf', { a:shot, b:req });
     const counter = $('#cap-counter');
     if(counter) counter.textContent = t('shotOf', { a:shot, b:req });
     $('#cap-dots').innerHTML = Array.from({length:req}, (_,i) =>
-      `<i class="${i < state.photos.length ? 'on' : ''}"></i>`).join('');
+      `<i class="${i < state.photos.length ? 'on' : ''}${state.retakeAt === i ? ' is-retake' : ''}" data-action="retake-shot" data-idx="${i}" role="button" tabindex="0" title="重拍第 ${i+1} 张"></i>`).join('');
     const doneAction = $('#cap-done').closest('.cap-action');
     if(doneAction) doneAction.style.visibility = state.photos.length >= req ? 'visible' : 'hidden';
     const hint = $('#capture-next-hint');
@@ -674,7 +674,15 @@ window.Booth = (function(){
     if(state.flashOn) x.filter = 'brightness(1.10) contrast(1.02) saturate(1.02)';
     if(state.mirror){ x.translate(cw,0); x.scale(-1,1); }
     x.drawImage(v, sx, sy, sw, sh, 0, 0, cw, ch);
-    state.photos.push(c.toDataURL('image/jpeg', 0.92));
+    const dataURL = c.toDataURL('image/jpeg', 0.92);
+    if(state.retakeAt >= 0 && state.retakeAt < state.photos.length){
+      const ri = state.retakeAt; state.retakeAt = -1; state.photos[ri] = dataURL;
+      updateCapMeta();
+      Util.toast('已重拍第 ' + (ri + 1) + ' 张');
+      if(state.photos.length >= required()) goEdit();
+      return;
+    }
+    state.photos.push(dataURL);
     updateCapMeta();
     if(state.photos.length >= required()){
       Util.toast(t('toastAllDone'));
@@ -887,6 +895,13 @@ window.Booth = (function(){
           state.photos.pop();
           updateCapMeta();
           Util.toast(t('toastLastRemoved'));
+        }
+        break;
+
+      case 'retake-shot':
+        if(state.stream && state.photos.length){
+          const idx = +target.dataset.idx;
+          if(idx >= 0 && idx < state.photos.length){ state.retakeAt = idx; updateCapMeta(); Util.toast('已选中第 ' + (idx + 1) + ' 张，按快门重拍'); }
         }
         break;
 
