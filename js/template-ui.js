@@ -11,7 +11,8 @@ window.TemplateTheme = (function(){
     aligns: {},      /* tplId -> {key: align} */
     bg: {},          /* tplId -> bgId */
     filters: {},     /* slotIdx -> filterId */
-    pitch: 7,
+    ht: { density:110, size:1, contrast:1.15, brightness:0, angle:45, shape:'circle' },
+    htSlots: {},     /* tplId -> { slotIdx: true/false } per-photo halftone override */
     bgCustom: null,
     predicted: false,
     userPicked: false,
@@ -83,6 +84,8 @@ window.TemplateTheme = (function(){
       const item = document.createElement('div');
       item.className = 'tpl-slot';
       const img = state.photos[i];
+      const ov = state.htSlots && state.htSlots[tp.id];
+      const dotOn = ov && ov[i] !== undefined ? !!ov[i] : (tp.halftone||[]).includes(i);
       item.innerHTML =
         '<div class="tpl-slot-thumb" data-slot="' + i + '">' +
           (img ? '<img alt="" src="' + img.src + '">' : '<span class="tpl-slot-empty">' + (I18N.lang==='zh'?'空':'EMPTY') + '</span>') +
@@ -92,6 +95,7 @@ window.TemplateTheme = (function(){
           '<select class="tpl-slot-filter" data-slot="' + i + '" aria-label="' + t('filter') + '">' +
             list.map(f => '<option value="' + f.id + '"' + ((state.filters[i]||'') === f.id ? ' selected' : '') + '>' + f.name[I18N.lang] + '</option>').join('') +
           '</select>' +
+          '<label class="tpl-slot-dot"><input type="checkbox" class="tpl-slot-dot-cb" data-slot="' + i + '"' + (dotOn ? ' checked' : '') + '><span>' + (I18N.lang === 'zh' ? '波点' : 'Halftone') + '</span></label>' +
         '</div>';
       box.appendChild(item);
       const del = document.createElement('button');
@@ -109,6 +113,13 @@ window.TemplateTheme = (function(){
       const v = s.value; state.filters[parseInt(s.dataset.slot, 10)] = v || undefined;
       renderAll();
     }));
+    box.querySelectorAll('.tpl-slot-dot-cb').forEach(cb => cb.addEventListener('change', () => {
+      const si = parseInt(cb.dataset.slot, 10);
+      (state.htSlots[tp.id] = state.htSlots[tp.id] || {})[si] = cb.checked;
+      renderAll();
+    }));
+    const prog = document.getElementById('tpl-photo-progress');
+    if(prog) prog.textContent = Object.keys(state.photos).filter(k => state.photos[k]).length + '/' + tp.slots;
   }
 
   let pendingSlot = 0;
@@ -199,10 +210,12 @@ window.TemplateTheme = (function(){
     const box = $('#tpl-bgrow'); if(!box) return;
     const t = tpl();
     const showBg = t.cat !== 'ins';
-    const bgHead = box.previousElementSibling, bgKick = bgHead && bgHead.previousElementSibling, pitchRow = box.nextElementSibling;
+    const bgHead = box.previousElementSibling, bgKick = bgHead && bgHead.previousElementSibling;
+    const dotCtl = document.getElementById('tpl-dot-controls');
     if(bgHead) bgHead.style.display = showBg ? '' : 'none';
     if(bgKick) bgKick.style.display = showBg ? '' : 'none';
-    if(pitchRow) pitchRow.style.display = showBg ? '' : 'none';
+    // Halftone is now a per-photo toggle on every template, so keep its controls always available.
+    if(dotCtl) dotCtl.style.display = '';
     if(!showBg){ box.innerHTML = ''; return; }
     const cur = (state.bg && state.bg[t.id]) || t.bg;
     let html = TPL_DATA.BACKGROUNDS.map(b =>
@@ -218,6 +231,35 @@ window.TemplateTheme = (function(){
     }));
   }
 
+  /* ---------------- 波点半调参数 ---------------- */
+  function syncHalftoneUI(){
+    const h = state.ht;
+    const vals = [
+      ['tpl-pitch', Math.round(h.density)], ['tpl-dot-size', Math.round(h.size*100)],
+      ['tpl-dot-contrast', Math.round(h.contrast*100)],
+      ['tpl-dot-brightness', (h.brightness > 0 ? '+' : '') + Math.round(h.brightness*100)],
+      ['tpl-dot-angle', Math.round(h.angle)]
+    ];
+    vals.forEach(([id,v]) => { const el = document.getElementById(id); if(el) el.value = v; });
+    const outs = {
+      'tpl-pitch-val': String(Math.round(h.density)),
+      'tpl-dot-size-val': Math.round(h.size*100)+'%',
+      'tpl-dot-contrast-val': Math.round(h.contrast*100)+'%',
+      'tpl-dot-brightness-val': (h.brightness > 0 ? '+' : '') + Math.round(h.brightness*100) + '%',
+      'tpl-dot-angle-val': Math.round(h.angle)+'°'
+    };
+    Object.keys(outs).forEach(id => { const el = document.getElementById(id); if(el) el.textContent = outs[id]; });
+    const sh = document.getElementById('tpl-dot-shape'); if(sh) sh.value = h.shape;
+  }
+
+  function setTplTab(name){
+    document.querySelectorAll('.tpl-ctab').forEach(b => {
+      const on = b.dataset.tpltab === name;
+      b.classList.toggle('sel', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('.tpl-cpane').forEach(p => p.classList.toggle('is-on', p.dataset.tplpane === name));
+  }
+
   /* ---------------- 杂项 ---------------- */
   function say(msg){
     const el = $('#tpl-msg');
@@ -226,9 +268,8 @@ window.TemplateTheme = (function(){
   function reset(){
     state.photos = {}; state.texts = {}; state.fonts = {}; state.aligns = {}; state.bg = {};
     state.filters = {}; state.bgCustom = null; state.predicted = false; state.userPicked = false; state.tplId = 'paper-collage';
-    state.names = {}; state.pitch = 7;
-    const pitchEl = $('#tpl-pitch'); if(pitchEl) pitchEl.value = '7';
-    buildSlots(); buildTexts(); buildBg(); buildGallery(); renderAll();
+    state.names = {}; state.htSlots = {}; state.ht = { density:110, size:1, contrast:1.15, brightness:0, angle:45, shape:'circle' };
+    buildSlots(); buildTexts(); buildBg(); buildGallery(); syncHalftoneUI(); renderAll();
   }
 
   /* ---------------- 事件绑定 ---------------- */
@@ -236,6 +277,8 @@ window.TemplateTheme = (function(){
     if(inited) return;
     inited = true;
     buildGallery(); buildSlots(); buildTexts(); buildBg();
+    document.querySelectorAll('.tpl-ctab').forEach(b => b.addEventListener('click', () => setTplTab(b.dataset.tpltab)));
+    setTplTab('photos');
 
     $('#tpl-export').addEventListener('click', () => {
       TPL_ENGINE.exportPNG($('#tpl-canvas'), state).then(() => Util.toast(t('exported')));
@@ -247,10 +290,14 @@ window.TemplateTheme = (function(){
     });
     $('#tpl-reset').addEventListener('click', reset);
 
-    $('#tpl-pitch').addEventListener('input', e => {
-      state.pitch = parseInt(e.target.value, 10) || 7;
-      renderAll();
+    // 2026-12-24: proper halftone controls (density is now number of dot columns, default is fine-screen).
+    [['tpl-pitch','density',1],['tpl-dot-size','size',100],['tpl-dot-contrast','contrast',100],['tpl-dot-brightness','brightness',100],['tpl-dot-angle','angle',1]].forEach(([id,key,scale]) => {
+      const el = document.getElementById(id); if(!el) return;
+      el.addEventListener('input', () => { state.ht[key] = Number(el.value) / scale; syncHalftoneUI(); renderAll(); });
     });
+    const htShape = document.getElementById('tpl-dot-shape');
+    if(htShape){ htShape.addEventListener('change', () => { state.ht.shape = htShape.value; renderAll(); }); }
+    syncHalftoneUI();
 
     $('#tpl-file').addEventListener('change', e => {
       const f = e.target.files && e.target.files[0];

@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="css/style.css?v=8">
 <link rel="stylesheet" href="css/editor-enhance.css?v=6">
 <link rel="stylesheet" href="css/instagram.css?v=5">
-<link rel="stylesheet" href="css/templates.css?v=3">
+<link rel="stylesheet" href="css/templates.css?v=4">
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
@@ -694,23 +694,63 @@
             </div>
           </section>
 
-          <aside class="ig-control-panel" aria-label="模板设置">
-            <div class="igpanel-kicker font-type">PHOTOS</div>
-            <h2 class="font-brand" data-i18n="tplPhotosTitle">照片</h2>
-            <div class="tpl-slots" id="tpl-slots"></div>
-            <button type="button" class="ig-btn tpl-archive-btn" data-action="archive-pick" data-i18n="selectFromLibrary">从照片库选择</button>
-
-            <div class="igpanel-kicker font-type">BACKGROUND</div>
-            <h2 class="font-brand" data-i18n="tplBgTitle">背景</h2>
-            <div class="tpl-bgrow" id="tpl-bgrow"></div>
-            <div class="tpl-row">
-              <label for="tpl-pitch" data-i18n="tplPitch">波点密度</label>
-              <input type="range" id="tpl-pitch" min="3" max="14" step="1" value="7" aria-label="波点密度">
+          <aside class="ig-control-panel tpl-controls" aria-label="模板设置">
+            <div class="tpl-ctabs" role="tablist" aria-label="模板设置分类">
+              <button type="button" class="tpl-ctab sel" role="tab" aria-selected="true" data-tpltab="photos"><span data-i18n="tplPhotosTitle">照片</span><span class="tpl-ctab-count" id="tpl-photo-progress"></span></button>
+              <button type="button" class="tpl-ctab" role="tab" aria-selected="false" data-tpltab="style"><span data-i18n="tplStyleTab">样式</span></button>
+              <button type="button" class="tpl-ctab" role="tab" aria-selected="false" data-tpltab="text"><span data-i18n="tplTextTitle">文字</span></button>
             </div>
 
-            <div class="igpanel-kicker font-type">TEXT</div>
-            <h2 class="font-brand" data-i18n="tplTextTitle">文字</h2>
-            <div class="tpl-texts" id="tpl-texts"></div>
+            <div class="tpl-cpane is-on" data-tplpane="photos" role="tabpanel">
+              <div class="tpl-slots" id="tpl-slots"></div>
+              <button type="button" class="ig-btn tpl-archive-btn" data-action="archive-pick" data-i18n="selectFromLibrary">从照片库选择</button>
+            </div>
+
+            <div class="tpl-cpane" data-tplpane="style" role="tabpanel">
+              <div class="igpanel-kicker font-type">BACKGROUND</div>
+              <h2 class="font-brand" data-i18n="tplBgTitle">背景</h2>
+              <div class="tpl-bgrow" id="tpl-bgrow"></div>
+              <div class="tpl-dot-controls" id="tpl-dot-controls">
+                <div class="igpanel-kicker font-type">HALFTONE</div>
+                <h2 class="font-brand" data-i18n="tplDotsTitle">波点参数</h2>
+                <div class="tpl-row">
+                  <label for="tpl-pitch" data-i18n="tplPitch">波点密度</label>
+                  <input type="range" id="tpl-pitch" min="20" max="180" step="1" value="110" data-i18n-aria="tplPitch">
+                  <output id="tpl-pitch-val" for="tpl-pitch">110</output>
+                </div>
+                <div class="tpl-row">
+                  <label for="tpl-dot-size" data-i18n="tplDotSize">波点大小</label>
+                  <input type="range" id="tpl-dot-size" min="40" max="160" step="5" value="100" data-i18n-aria="tplDotSize">
+                  <output id="tpl-dot-size-val" for="tpl-dot-size">100%</output>
+                </div>
+                <div class="tpl-row">
+                  <label for="tpl-dot-contrast" data-i18n="tplDotContrast">波点对比度</label>
+                  <input type="range" id="tpl-dot-contrast" min="50" max="200" step="5" value="115" data-i18n-aria="tplDotContrast">
+                  <output id="tpl-dot-contrast-val" for="tpl-dot-contrast">115%</output>
+                </div>
+                <div class="tpl-row">
+                  <label for="tpl-dot-brightness" data-i18n="tplDotBrightness">亮度</label>
+                  <input type="range" id="tpl-dot-brightness" min="-30" max="30" step="1" value="0" data-i18n-aria="tplDotBrightness">
+                  <output id="tpl-dot-brightness-val" for="tpl-dot-brightness">0%</output>
+                </div>
+                <div class="tpl-row">
+                  <label for="tpl-dot-angle" data-i18n="tplDotAngle">网角</label>
+                  <input type="range" id="tpl-dot-angle" min="0" max="90" step="1" value="45" data-i18n-aria="tplDotAngle">
+                  <output id="tpl-dot-angle-val" for="tpl-dot-angle">45°</output>
+                </div>
+                <div class="tpl-row">
+                  <label for="tpl-dot-shape" data-i18n="tplDotShape">波点形状</label>
+                  <select id="tpl-dot-shape" data-i18n-aria="tplDotShape">
+                    <option value="circle" data-i18n="tplDotCircle">圆点</option>
+                    <option value="square" data-i18n="tplDotSquare">方点</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="tpl-cpane" data-tplpane="text" role="tabpanel">
+              <div class="tpl-texts" id="tpl-texts"></div>
+            </div>
 
             <div class="ig-submit-row">
               <button type="button" class="ig-btn ig-btn-primary ig-btn-export" id="tpl-export" data-i18n="exportPng">导出 PNG</button>
@@ -762,15 +802,15 @@
 
 <script src="js/data.js?v=3"></script>
 <script src="js/util.js?v=2"></script>
-<script src="js/i18n.js?v=6"></script>
+<script src="js/i18n.js?v=8"></script>
 <script src="js/library.js?v=3"></script>
 <script src="js/booth.js?v=9"></script>
 <script src="js/editor.js?v=25"></script>
 <script src="js/instagram.js?v=7"></script>
 <script src="js/templates.js?v=2"></script>
-<script src="js/template-engine.js?v=2"></script>
+<script src="js/template-engine.js?v=3"></script>
 <script src="js/predict.js?v=1"></script>
-<script src="js/template-ui.js?v=2"></script>
+<script src="js/template-ui.js?v=4"></script>
 <script src="js/main.js?v=3"></script>
 <script src="js/export.js?v=5"></script>
 <script src="js/pwa.js?v=2" defer></script>
