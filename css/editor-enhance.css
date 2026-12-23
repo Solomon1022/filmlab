@@ -88,3 +88,10 @@
 @media(max-width:700px){
   .capture-filter-head{align-items:flex-start;flex-direction:column;gap:2px}
 }
+
+/* 2026-12-24: mobile retro editor — flatten main column, allow sticky preview (overrides above) */
+@media (max-width:900px){
+  #view-editor.editor-section{overflow:visible}
+  .ed-body .ed-maincol{display:contents}
+  .ed-body .ed-maincol > .ed-stage{position:sticky;top:var(--tn-h, 90px);z-index:25}
+}

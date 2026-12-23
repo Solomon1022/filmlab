@@ -1131,6 +1131,18 @@ window.Booth = (function(){
     initCanvasDrag();
     updateCapMeta();
     syncStripPaperControls();
+
+    /* 手机端：设置抽屉 2×2 前置，默认收起「拍摄设置」，一次只展开一个 */
+    const mobileMq = window.matchMedia('(max-width:820px)');
+    if(mobileMq.matches){
+      const shootDrawer = $('#shooting-drawer');
+      if(shootDrawer) shootDrawer.open = false;
+    }
+    $$('#b-setup .control-drawer').forEach(d => d.addEventListener('toggle', () => {
+      if(!d.open || !mobileMq.matches) return;
+      $$('#b-setup .control-drawer').forEach(o => { if(o !== d && o.open) o.open = false; });
+    }));
+
     showSub('b-setup');
 
     /* 文件输入 */

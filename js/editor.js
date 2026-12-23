@@ -895,12 +895,13 @@ window.Editor = (function(){
   function renderStack(){
     const box = $('#ed-stack');
     const af = activeFilter();
-    const addBtn = '<button type="button" class="btn btn-sm btn-ghost ed-stack-add" data-action="ed-add-filter-layer">' + t('stackAddLayer') + '</button>';
+    const addBtn = '<button type="button" class="btn btn-sm ed-stack-add" data-action="ed-add-filter-layer">' + t('stackAddLayer') + '</button>';
+    const head = '<div class="ed-stack-head"><span class="ed-stack-title">' + t('stackTitle') + '</span>' + addBtn + '</div>';
     if(!state.filters.length){
-      box.innerHTML = '<div class="ed-stack-empty">' + t('editorStackEmpty') + '</div>' + addBtn;
+      box.innerHTML = head + '<div class="ed-stack-empty">' + t('editorStackEmpty') + '</div>';
       return;
     }
-    box.innerHTML = state.filters.map((fl, i) => {
+    box.innerHTML = head + state.filters.map((fl, i) => {
       const f = fl.id ? filterPreset(fl.id) : null;
       const name = f ? I18N.filterName(f.id, f.name) : t('chooseFilter');
       const on = !!af && af.uid === fl.uid;
@@ -910,7 +911,7 @@ window.Editor = (function(){
         <input type="range" min="0" max="100" step="1" value="${Math.round(fl.k*100)}" data-uid="${fl.uid}" ${f ? '' : 'disabled'}>
         <button type="button" class="ed-stack-del" data-action="ed-del-filter" data-uid="${fl.uid}" title="${t('delete')}" aria-label="${t('removeFilter', { name })}">✕</button>
       </div>`;
-    }).join('') + addBtn;
+    }).join('');
   }
 
   function renderAdjustPanel(){

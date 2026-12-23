@@ -107,3 +107,38 @@
   .ed-theme-switch{padding:9px}
   .ed-theme-note{font-size:10px}
 }
+
+/* 2026-12-24: mobile Instagram theme — compact sticky preview above controls */
+@media (max-width:900px){
+  #view-editor[data-edtheme="instagram"].editor-section{overflow:visible}
+  #view-editor[data-edtheme="instagram"] .igtheme-embed .igtheme-layout{
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:12px;
+  }
+  #view-editor[data-edtheme="instagram"] .igtheme-embed .ig-stage-panel{display:contents}
+  #view-editor[data-edtheme="instagram"] .igtheme-embed .ig-template-bar{order:1}
+  #view-editor[data-edtheme="instagram"] .igtheme-embed .ig-preview-wrap{
+    order:2;
+    position:sticky;
+    top:var(--tn-h, 90px);
+    z-index:24;
+    min-height:0;
+    margin:0;
+    padding:8px;
+    border:1px solid var(--line-strong);
+    border-radius:10px;
+    background:var(--panel);
+    box-shadow:0 10px 24px rgba(33,28,24,.16);
+  }
+  #view-editor[data-edtheme="instagram"] .igtheme-embed #ig-canvas{
+    max-height:clamp(180px, 30vh, 270px);
+  }
+  #view-editor[data-edtheme="instagram"] .igtheme-embed .ig-preview-foot{order:3;margin-top:0;padding:0 2px}
+  #view-editor[data-edtheme="instagram"] .igtheme-embed .ig-image-actions{order:4;margin-top:0}
+  #view-editor[data-edtheme="instagram"] .igtheme-embed .ig-control-panel{order:5}
+  #view-editor[data-edtheme="instagram"] .igtheme-embed .igtheme-layout:has(.ig-control-panel input:focus) .ig-preview-wrap{
+    position:static;
+  }
+}

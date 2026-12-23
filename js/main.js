@@ -26,6 +26,10 @@
     });
   }
 
+  function closeExportPanel(){
+    if(window.FILMLAB_EXPORT && FILMLAB_EXPORT.closePanel) FILMLAB_EXPORT.closePanel();
+  }
+
   /* 点击分发 */
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-action]');
@@ -33,20 +37,28 @@
     const a = t.dataset.action;
 
     if(a === 'nav-home'){
+      closeExportPanel();
       window.scrollTo({ top:0, behavior:'smooth' });
       return;
     }
     if(a === 'nav-booth'){
+      closeExportPanel();
       goToSection('view-booth', true);
       return;
     }
     if(a === 'nav-editor'){
+      closeExportPanel();
       goToSection('view-editor', true);
       return;
     }
     if(a === 'nav-library'){
+      closeExportPanel();
       Booth.onLeave();
       Library.open();
+      return;
+    }
+    if(a === 'export-toggle'){
+      if(window.FILMLAB_EXPORT && FILMLAB_EXPORT.togglePanel) FILMLAB_EXPORT.togglePanel();
       return;
     }
     if(a === 'lang-toggle'){
@@ -111,6 +123,15 @@
     requestAnimationFrame(updateByScroll);
   }, { passive:true });
 
+  /* 顶栏实际高度：供移动端吸顶预览、锚点滚动等计算使用 */
+  const topnav = $('.topnav');
+  function syncNavHeight(){
+    if(topnav) document.documentElement.style.setProperty('--tn-h', topnav.offsetHeight + 'px');
+  }
+  if('ResizeObserver' in window && topnav) new ResizeObserver(syncNavHeight).observe(topnav);
+  window.addEventListener('resize', syncNavHeight);
+  document.addEventListener('filmlab:language', syncNavHeight);
+
   /* 初始化 */
   Booth.init();
   Editor.init();
@@ -118,4 +139,5 @@
   Editor.enter();
   I18N.apply();
   markNav('view-booth');
+  syncNavHeight();
 })();
