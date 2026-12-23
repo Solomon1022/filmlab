@@ -65,3 +65,12 @@ filmlab/
 - 滤镜实现：CSS filter 参数化（brightness/contrast/saturate/sepia/hue-rotate/grayscale/blur）+ 叠色混合层（soft-light/overlay/screen），预览与导出共用同一渲染管线，所见即所得
 - 导出：Canvas 离屏渲染，PNG 下载；导入图片长边自动压缩到 4096px
 - 隐私：无后端、无上传、无埋点
+
+
+## 截图
+
+![FILMLAB Photo Strip 与图片编辑器](docs/screenshot.png)
+
+## License
+
+个人项目，代码与图片版权归项目作者所有；未附加开源许可。

@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#F4F0E7">
 <meta name="description" content="FILMLAB Film & Photo Studio: local photo strip booth and film photo editor">
 <title>FILMLAB · Film &amp; Photo Studio</title>
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="assets/filmlab-mark.png">
-<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=ZCOOL+XiaoWei&family=Special+Elite&family=Noto+Sans+SC:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="css/style.css?v=3">
 <link rel="stylesheet" href="css/editor-enhance.css?v=4">
 <link rel="stylesheet" href="css/instagram.css?v=2">
@@ -35,6 +35,7 @@
         <span data-i18n="navLibrary">Local Library</span>
         <b class="library-count" id="library-count" hidden>0</b>
       </button>
+      <a class="nav-btn" href="about.html" title="关于 FILMLAB">关于</a>
       <button type="button" class="lang-btn" data-action="lang-toggle" data-lang-button aria-label="Switch to Chinese">
         <span data-lang-label>中文</span>
       </button>
@@ -448,6 +449,7 @@
           <svg class="icon ed-drop-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><path d="M12 3v6"/><path d="m15 6-3 3-3-3"/></svg>
           <div class="st" data-i18n="editorDropTitle">Click to choose, or drop an image here</div>
           <div class="sd" data-i18n="editorDropHelp">JPG / PNG / WebP · large images are resized locally</div>
+          <button type="button" class="btn btn-ghost ed-sample-btn" data-action="ed-sample">用示例照片试试</button>
         </div>
         <canvas id="ed-canvas"></canvas>
       </div>
@@ -470,6 +472,7 @@
               <span>删除图片</span>
             </button>
 
+            <button type="button" class="btn btn-ghost" data-action="archive-pick" id="ed-archive-open">从照片库选择</button>
             <button type="button" class="btn btn-ghost" id="ed-library-open" data-action="lib-open">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
               <span>本地图书馆</span>
@@ -690,11 +693,11 @@
 <script src="js/i18n.js?v=4"></script>
 <script src="js/library.js?v=2"></script>
 <script src="js/booth.js?v=5"></script>
-<script src="js/owner-stickers.js?v=1"></script>
-<script src="js/editor.js?v=16"></script>
-<script src="js/instagram-assets.js?v=1"></script>
-<script src="js/instagram.js?v=4"></script>
+<script src="js/editor.js?v=17"></script>
+<script src="js/instagram.js?v=6"></script>
 <script src="js/main.js"></script>
 <script src="js/export.js?v=1"></script>
+<script src="js/pwa.js" defer></script>
+<script src="js/archive-picker.js?v=1"></script>
 </body>
 </html>

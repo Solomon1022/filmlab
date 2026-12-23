@@ -358,13 +358,25 @@
       im.src = src;
     });
   }
+  let assetsRequested=false;
   function loadAssets(){
-    const A = window.IGTHEME_ASSETS || {};
-    return Promise.all(['post1','post4','story','reels','avatar'].map(k=>loadImg(A[k]))).then(arr=>{
-      IMG.post1=arr[0]; IMG.post4=arr[1]; IMG.story=arr[2]; IMG.reels=arr[3]; IMG.avatar=arr[4];
-      ready = true;
+    function useAssets(){
+      const A = window.IGTHEME_ASSETS || {};
+      return Promise.all(['post1','post4','story','reels','avatar'].map(k=>loadImg(A[k]))).then(arr=>{
+        IMG.post1=arr[0]; IMG.post4=arr[1]; IMG.story=arr[2]; IMG.reels=arr[3]; IMG.avatar=arr[4];
+        ready = true;
+      });
+    }
+    if(window.IGTHEME_ASSETS) return useAssets();
+    return new Promise((resolve,reject)=>{
+      const sc=document.createElement('script');
+      sc.src='js/instagram-assets.js?v=1';
+      sc.onload=()=>useAssets().then(resolve,reject);
+      sc.onerror=()=>reject(new Error('示例素材加载失败'));
+      document.head.appendChild(sc);
     });
   }
+  function beginInstagram(){ if(ready){ render(); return; } if(assetsRequested) return; assetsRequested=true; loadAssets().then(render).catch(err=>say(err.message)); }
   function say(text){
     $('#ig-msg').textContent = text || '';
     clearTimeout(msgTimer);
@@ -521,7 +533,7 @@
         history.replaceState(null, '', u);
       }catch(e){}
     }
-    if(name === 'instagram' && ready) render();
+    if(name === 'instagram') beginInstagram();
   }
   $$('.ed-theme-tab').forEach(b=>b.addEventListener('click', ()=>setEditorTheme(b.dataset.edtheme, true)));
   if(new URLSearchParams(location.search).get('theme') === 'instagram') setEditorTheme('instagram', false);
@@ -536,8 +548,8 @@
     window.addEventListener('load', function(){ setTimeout(jumpToEditor, 150); });
   }
 
+  window.InstagramTheme = { loadFile: acceptPhoto, isReady: function(){ return ready; } };
+
   bind(); syncFields(); syncTemplate(); syncMeta();
-  loadAssets().then(()=>{
-    render();
-  }).catch(err=>{ say(err.message); });
+  if(viewEditor && viewEditor.dataset.edtheme === 'instagram') beginInstagram();
 })();

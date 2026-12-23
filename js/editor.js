@@ -789,6 +789,11 @@ window.Editor = (function(){
     Util.toast(t('toastImageLoaded'));
   }
 
+  async function loadSampleFile(){
+    try{ const r=await fetch('assets/sample-photo.jpg'); const b=await r.blob(); await loadFile(new File([b], 'filmlab-sample.jpg', { type:b.type || 'image/jpeg', lastModified:Date.now() })); }
+    catch(err){ Util.toast(t('toastImageFail')); }
+  }
+
   /* ==================== 面板渲染 ==================== */
   function renderAll(){
     syncImageButtons();
@@ -1163,6 +1168,10 @@ window.Editor = (function(){
 
       case 'ed-open':
         $('#ed-file').click();
+        break;
+
+      case 'ed-sample':
+        loadSampleFile();
         break;
 
       case 'ed-remove-image':

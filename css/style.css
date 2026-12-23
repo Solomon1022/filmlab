@@ -2734,3 +2734,5 @@ input:focus-visible,
 .export-opt b{font-weight:500;min-width:18px}
 .export-est{font:10px var(--mono,monospace);color:var(--ink-soft);white-space:nowrap}
 @media (max-width:900px){.export-opt.export-quality{display:none}}
+
+.topnav a.nav-btn{text-decoration:none;display:inline-flex;align-items:center}
