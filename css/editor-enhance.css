@@ -95,3 +95,16 @@
   .ed-body .ed-maincol{display:contents}
   .ed-body .ed-maincol > .ed-stage{position:sticky;top:var(--tn-h, 90px);z-index:25}
 }
+
+
+/* QA 2026-12-24: wide-screen editor empty state collapsed to 34px because style.css sets min-height:0 at >=1040; drop zone overflowed into the action buttons. Restore the base 420px stage height. */
+@media (min-width:1040px){
+  #view-editor .ed-body .ed-maincol > .ed-stage{min-height:420px}
+}
+
+
+/* QA 2026-12-24: .btn-ghost text was near-black inside the dark .ed-drop zone (sample photo + resume draft disappeared). */
+/* ed-drop button contrast */
+.ed-drop .ed-sample-btn{color:#f7f1e3;border-color:rgba(255,248,234,.36);background:rgba(255,248,234,.06)}
+.ed-drop .ed-sample-btn:hover{color:#fff;border-color:rgba(255,248,234,.68);background:rgba(255,248,234,.14)}
+.ed-drop .ed-sample-btn:focus-visible{outline:2px solid #e9c9a9;outline-offset:3px}

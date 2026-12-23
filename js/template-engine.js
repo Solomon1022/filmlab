@@ -356,6 +356,7 @@ window.TPL_ENGINE = (function(){
   function cardText(st, tpl, key, fallback){
     const o = st.texts && st.texts[tpl.id] && st.texts[tpl.id][key];
     if(o !== undefined && o !== null) return o;
+    if(fallback && typeof fallback === 'object') return fallback[I18N.lang] || fallback.zh || '';
     return fallback;
   }
   function drawIcon(ctx, icon, x, y, s, color){

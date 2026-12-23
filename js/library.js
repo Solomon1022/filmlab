@@ -117,13 +117,12 @@ window.Library = (function(){
   function render(){
     const grid = $('#library-grid');
     const empty = $('#library-empty');
-    const badge = $('#library-count');
     if(!grid) return;
     revokeUrls();
-    if(badge){
-      badge.textContent = records.length;
-      badge.hidden = records.length === 0;
-    }
+    document.querySelectorAll('.library-count').forEach(b=>{
+      b.textContent = records.length;
+      b.hidden = records.length === 0;
+    });
     empty.hidden = records.length > 0;
     grid.innerHTML = records.map(record => {
       const url = URL.createObjectURL(record.blob);

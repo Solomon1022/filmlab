@@ -12,7 +12,7 @@
     get quality(){ return pref.quality/100; },
   };
   let timer=0;
-  function currentCanvas(){ const cvs=[...document.querySelectorAll('#ig-canvas,#ed-canvas,#stripCanvas')]; for(const c of cvs){ if(c.offsetParent && c.width>2 && c.height>2) return c; } return null; }
+  function currentCanvas(){ const cvs=[...document.querySelectorAll('#ig-canvas,#ed-canvas,#stripCanvas,#tpl-canvas')]; for(const c of cvs){ if(c.offsetParent && c.width>2 && c.height>2) return c; } return null; }
   function estimate(){ const el=$('#export-est'); if(!el) return; const cv=currentCanvas(); if(!cv){ el.textContent=''; return; } el.textContent=t('exportEstimate'); cv.toBlob(blob=>{ if(!blob){ el.textContent=''; return; } el.textContent='≈ ' + (blob.size/1024).toFixed(0) + ' KB'; }, FILMLAB_EXPORT.mime, FILMLAB_EXPORT.quality); }
   function scheduleEstimate(){ clearTimeout(timer); timer=setTimeout(estimate,260); }
   function save(){ try{ localStorage.setItem(KEY, JSON.stringify(pref)); }catch(e){} syncUI(); scheduleEstimate(); }
@@ -63,7 +63,7 @@
   function downloadCurrent(){
     const cv = currentCanvas();
     if(!cv){ Util.toast(t('exportToastNoCanvas')); return; }
-    const prefix = cv.id === 'ig-canvas' ? 'filmlab_instagram_' : cv.id === 'stripCanvas' ? 'filmlab_strip_' : 'filmlab_';
+    const prefix = cv.id === 'ig-canvas' ? 'filmlab_instagram_' : cv.id === 'stripCanvas' ? 'filmlab_strip_' : cv.id === 'tpl-canvas' ? 'filmlab_template_' : 'filmlab_';
     Util.downloadCanvas(cv, prefix + Util.todayFileName() + '.png');
   }
   async function copyCurrent(){

@@ -5,6 +5,7 @@ window.TemplateTheme = (function(){
   const state = {
     tplId: 'paper-collage',
     photos: {},      /* slotIdx -> Image */
+    names: {},       /* slotIdx -> original file name */
     texts: {},       /* tplId -> {key: value} */
     fonts: {},       /* tplId -> {key: fontId} */
     aligns: {},      /* tplId -> {key: align} */
@@ -29,6 +30,14 @@ window.TemplateTheme = (function(){
     const el = $('#tpl-dim');
     if(el) el.textContent = t.ratio[0] + ':' + t.ratio[1] + ' · ' + canvas.width + ' × ' + canvas.height;
     renderMinis();
+    photoNamesText();
+  }
+  function photoNamesText(){
+    const el = $('#tpl-photo-name'); if(!el) return;
+    const used = Object.keys(state.photos).filter(k => state.photos[k]);
+    if(!used.length){ el.textContent = ''; return; }
+    if(used.length === 1){ el.textContent = state.names[used[0]] || ''; return; }
+    el.textContent = (I18N.lang === 'zh' ? used.length + ' 张照片' : used.length + ' photos') + (state.names[used[0]] ? ' · ' + state.names[used[0]] : '');
   }
   function renderMinis(){
     const gal = $('#tpl-gallery'); if(!gal) return;
@@ -47,7 +56,8 @@ window.TemplateTheme = (function(){
     const gal = $('#tpl-gallery'); if(!gal) return;
     let lastCat = '';
     gal.innerHTML = TPL_DATA.TEMPLATES.map(tp => {
-      const sep = tp.cat !== lastCat ? '<div class="tpl-cat">' + (tp.cat === 'retro' ? 'RETRO / 胶片' : 'INS / 系统提示') + '</div>' : '';
+      const catLbl = tp.cat === 'retro' ? (I18N.lang === 'zh' ? 'RETRO / 胶片' : 'RETRO / FILM') : (I18N.lang === 'zh' ? 'INS / 系统提示' : 'INS / SYSTEM CARDS');
+      const sep = tp.cat !== lastCat ? '<div class="tpl-cat">' + catLbl + '</div>' : '';
       lastCat = tp.cat;
       return sep + '<button type="button" class="tpl-chip" role="tab" data-id="' + tp.id + '">' +
         '<b>' + (tp.ratio[0] + ':' + tp.ratio[1]) + '</b><span>' + tp.name[I18N.lang] + '</span>' +
@@ -91,7 +101,8 @@ window.TemplateTheme = (function(){
     }
     box.querySelectorAll('.tpl-slot-pick').forEach(b => b.addEventListener('click', () => pickPhoto(parseInt(b.dataset.slot, 10))));
     box.querySelectorAll('.tpl-slot-del').forEach(b => b.addEventListener('click', () => {
-      delete state.photos[parseInt(b.dataset.slot, 10)];
+      const si = parseInt(b.dataset.slot, 10);
+      delete state.photos[si]; delete state.names[si];
       buildSlots(); renderAll();
     }));
     box.querySelectorAll('.tpl-slot-filter').forEach(s => s.addEventListener('change', () => {
@@ -117,6 +128,7 @@ window.TemplateTheme = (function(){
     const img = new Image();
     img.onload = () => {
       state.photos[slotIdx] = img;
+      state.names[slotIdx] = file.name || '';
       if(!state.predicted && !state.userPicked && Object.keys(state.photos).length === 1){
         state.predicted = true;
         const best = TPL_PREDICT.rank(state)[0];
@@ -186,7 +198,12 @@ window.TemplateTheme = (function(){
   function buildBg(){
     const box = $('#tpl-bgrow'); if(!box) return;
     const t = tpl();
-    if(t.cat === 'ins'){ box.innerHTML = ''; return; }
+    const showBg = t.cat !== 'ins';
+    const bgHead = box.previousElementSibling, bgKick = bgHead && bgHead.previousElementSibling, pitchRow = box.nextElementSibling;
+    if(bgHead) bgHead.style.display = showBg ? '' : 'none';
+    if(bgKick) bgKick.style.display = showBg ? '' : 'none';
+    if(pitchRow) pitchRow.style.display = showBg ? '' : 'none';
+    if(!showBg){ box.innerHTML = ''; return; }
     const cur = (state.bg && state.bg[t.id]) || t.bg;
     let html = TPL_DATA.BACKGROUNDS.map(b =>
       '<button type="button" class="tpl-bgchip' + (b.id === cur && !state.bgCustom ? ' sel' : '') + '" data-id="' + b.id + '"><span class="tpl-bgsw ' + b.id + '"></span>' + b.name[I18N.lang] + '</button>'
@@ -209,6 +226,8 @@ window.TemplateTheme = (function(){
   function reset(){
     state.photos = {}; state.texts = {}; state.fonts = {}; state.aligns = {}; state.bg = {};
     state.filters = {}; state.bgCustom = null; state.predicted = false; state.userPicked = false; state.tplId = 'paper-collage';
+    state.names = {}; state.pitch = 7;
+    const pitchEl = $('#tpl-pitch'); if(pitchEl) pitchEl.value = '7';
     buildSlots(); buildTexts(); buildBg(); buildGallery(); renderAll();
   }
 

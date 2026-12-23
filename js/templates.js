@@ -234,7 +234,7 @@ window.TPL_DATA = (function(){
   function filterList(){
     const list = [{id:'', name:{zh:'无滤镜', en:'None'}}];
     if(window.DATA && window.DATA.FILTER_PRESETS){
-      window.DATA.FILTER_PRESETS.forEach(f => list.push({id:f.id, name:{zh:f.name, en:f.name}}));
+      window.DATA.FILTER_PRESETS.forEach(f => list.push({id:f.id, name:{zh:f.name, en:(window.I18N && I18N.filterName ? I18N.filterName(f.id, f.name) : f.name)}}));
     }
     return list;
   }

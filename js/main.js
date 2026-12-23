@@ -138,6 +138,10 @@
   Library.init();
   Editor.enter();
   I18N.apply();
+  // Deep-link/reload with ?theme=template: instagram.js set the tab before template-ui.js loaded,
+  // so TemplateTheme.begin() was never called. Initialize it here after all scripts are available.
+  var initialVe=document.getElementById('view-editor');
+  if(window.TemplateTheme && initialVe && initialVe.dataset.edtheme==='template') TemplateTheme.begin();
   markNav('view-booth');
   syncNavHeight();
 })();
