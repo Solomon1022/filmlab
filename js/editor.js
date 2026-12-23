@@ -101,6 +101,46 @@ window.Editor = (function(){
   function undoHistory(){ moveHistory(-1); }
   function redoHistory(){ moveHistory(1); }
 
+  /* 2026-12-23: editor draft autosave in IndexedDB (restore after reload) */
+  const DRAFT_DB='filmlab-editor-drafts-v2', DRAFT_STORE='draft', DRAFT_KEY='editor';
+  let draftTimer=0, restoringDraft=false;
+  function draftDB(){ return new Promise((resolve,reject)=>{ const r=indexedDB.open(DRAFT_DB,1); r.onupgradeneeded=()=>{ if(!r.result.objectStoreNames.contains(DRAFT_STORE)) r.result.createObjectStore(DRAFT_STORE); }; r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error); }); }
+  function readDraft(){ return draftDB().then(db=>new Promise((res,rej)=>{ const req=db.transaction(DRAFT_STORE,'readonly').objectStore(DRAFT_STORE).get(DRAFT_KEY); req.onsuccess=()=>res(req.result||null); req.onerror=()=>rej(req.error); })).catch(()=>null); }
+  function putDraft(rec){ return draftDB().then(db=>new Promise((res,rej)=>{ const tx=db.transaction(DRAFT_STORE,'readwrite'); tx.objectStore(DRAFT_STORE).put(rec,DRAFT_KEY); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); })); }
+  function clearDraft(){ if(draftTimer){ clearTimeout(draftTimer); draftTimer=0; } draftDB().then(db=>{ const tx=db.transaction(DRAFT_STORE,'readwrite'); tx.objectStore(DRAFT_STORE).delete(DRAFT_KEY); }).catch(()=>{}); const b=$('#ed-resume-draft'); if(b) b.hidden=true; }
+  function draftImage(img){
+    const s=document.createElement('canvas'); const max=1600; const sc=Math.min(1, max/Math.max(img.width||1,img.height||1));
+    s.width=Math.max(2,Math.round(img.width*sc)); s.height=Math.max(2,Math.round(img.height*sc));
+    s.getContext('2d').drawImage(img,0,0,s.width,s.height);
+    return s.toDataURL('image/jpeg',.88);
+  }
+  async function saveDraftNow(){
+    if(!state.img || restoringDraft) return;
+    try{
+      await putDraft({ state: JSON.parse(snapState()), img: draftImage(state.img), savedAt: Date.now() });
+      const b=$('#ed-resume-draft'); if(b && state.img) b.hidden=false;
+    }catch(err){}
+  }
+  function queueDraft(){
+    if(restoringDraft || !state.img) return;
+    if(draftTimer) return;
+    draftTimer=setTimeout(function(){ draftTimer=0; saveDraftNow(); }, 900);
+  }
+  async function resumeDraft(){
+    const rec=await readDraft(); if(!rec || !rec.img) return;
+    restoringDraft=true;
+    try{
+      const img=await Util.loadImageUrl(rec.img);
+      Object.assign(state, rec.state||{});
+      state.img=img; state.comparing=false; state.selectedId=null;
+      if(!state.imgName) state.imgName='draft';
+      renderAll(); schedule(); resetHistory(); updateInfo(); updateHistoryButtons();
+      $('#ed-drop').style.display='none';
+      Util.toast('已恢复上次编辑');
+    }catch(err){ Util.toast(t('toastImageFail')); }
+    finally{ restoringDraft=false; }
+  }
+
   const framePreset = () => FRAME_PRESETS.find(x => x.id === state.frame);
   const filterPreset = id => FILTER_PRESETS.find(x => x.id === id);
   const activeFilter = () => state.filters.find(x => x.uid === state.activeFilterUid) || null;
@@ -681,6 +721,7 @@ window.Editor = (function(){
   let rafPending = 0;
   function schedule(){
     queueHistory();
+    queueDraft();
     if(rafPending) return;
     rafPending = requestAnimationFrame(() => {
       rafPending = 0;
@@ -1040,6 +1081,8 @@ window.Editor = (function(){
     cv.style.display = 'none';
     $('#ed-drop').style.display = 'flex';
     renderAll();
+    resetHistory();
+    clearDraft();
     Util.toast('图片已删除，可重新选择或拖入');
   }
 
@@ -1172,6 +1215,10 @@ window.Editor = (function(){
 
       case 'ed-sample':
         loadSampleFile();
+        break;
+
+      case 'ed-resume-draft':
+        resumeDraft();
         break;
 
       case 'ed-remove-image':
@@ -1499,6 +1546,10 @@ window.Editor = (function(){
       renderAll();
       if(state.img) schedule();
     });
+
+    /* draft restore button + page-leave warning */
+    readDraft().then(function(rec){ if(rec && rec.img){ const b=$('#ed-resume-draft'); if(b){ b.hidden=false; try{ b.textContent='恢复上次编辑 · '+new Date(rec.savedAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); }catch(e){} } } });
+    window.addEventListener('beforeunload', function(e){ if(state.img){ e.preventDefault(); e.returnValue=''; } });
   }
   // initialize history state and keyboard undo/redo
   updateHistoryButtons();
