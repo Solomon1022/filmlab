@@ -1560,6 +1560,24 @@ window.Editor = (function(){
     const k = e.key.toLowerCase();
     if(k === 'z'){ e.preventDefault(); if(e.shiftKey) redoHistory(); else undoHistory(); }
     else if(k === 'y'){ e.preventDefault(); redoHistory(); }
+    else if(k === 's'){
+      const ve = $('#view-editor');
+      if(ve && ve.classList.contains('active') && ve.dataset.edtheme !== 'instagram'){ e.preventDefault(); exportPNG(); }
+    }
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.ctrlKey || e.metaKey || e.altKey) return;
+    if(!state.selectedId || !state.img) return;
+    const tg = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+    if(tg === 'input' || tg === 'textarea' || tg === 'select' || (e.target && e.target.isContentEditable)) return;
+    const ve = $('#view-editor'); if(!ve || !ve.classList.contains('active') || ve.dataset.edtheme === 'instagram') return;
+    const step = e.shiftKey ? 10 : 1;
+    let dx=0, dy=0;
+    if(e.key === 'ArrowLeft') dx = -step; else if(e.key === 'ArrowRight') dx = step;
+    else if(e.key === 'ArrowUp') dy = -step; else if(e.key === 'ArrowDown') dy = step;
+    else return;
+    const sel = state.stickers.find(s => s.id === state.selectedId); if(!sel) return;
+    e.preventDefault(); sel.x += dx; sel.y += dy; schedule();
   });
   resetHistory();
 

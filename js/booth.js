@@ -1225,6 +1225,14 @@ window.Booth = (function(){
     document.fonts && document.fonts.ready.then(() => {
       if($('#view-booth').classList.contains('active')) composeStrip();
     });
+ 
+    document.addEventListener('keydown', function(e){
+      if(e.key !== ' ' || state.sub !== 'b-capture') return;
+      const tg=(e.target&&e.target.tagName)?e.target.tagName.toLowerCase():'';
+      if(tg==='input'||tg==='textarea'||tg==='select'||tg==='button'||(e.target&&e.target.isContentEditable)) return;
+      if(!$('#view-booth').classList.contains('active')) return;
+      e.preventDefault(); const sh=$('#shutter'); if(sh) sh.click();
+    });
   }
 
   return { init, enter, onLeave, onAction, onInput, showSub, resumeCamera, addLibraryFile };
