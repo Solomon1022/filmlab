@@ -520,7 +520,7 @@
   const viewEditor = document.getElementById('view-editor');
   function setEditorTheme(name, fromClick){
     if(!viewEditor) return;
-    name = name === 'instagram' ? 'instagram' : 'retro';
+    name = (name === 'instagram' || name === 'template') ? name : 'retro';
     viewEditor.dataset.edtheme = name;
     $$('.ed-theme-tab').forEach(b=>{
       const on = b.dataset.edtheme === name;
@@ -530,15 +530,19 @@
     if(fromClick){
       try{
         const u = new URL(location.href);
-        if(name === 'instagram') u.searchParams.set('theme','instagram'); else u.searchParams.delete('theme');
+        if(name === 'instagram') u.searchParams.set('theme','instagram');
+        else if(name === 'template') u.searchParams.set('theme','template');
+        else u.searchParams.delete('theme');
         u.hash = 'view-editor';
         history.replaceState(null, '', u);
       }catch(e){}
     }
     if(name === 'instagram') beginInstagram();
+    if(name === 'template' && window.TemplateTheme) TemplateTheme.begin();
   }
   $$('.ed-theme-tab').forEach(b=>b.addEventListener('click', ()=>setEditorTheme(b.dataset.edtheme, true)));
   if(new URLSearchParams(location.search).get('theme') === 'instagram') setEditorTheme('instagram', false);
+  if(new URLSearchParams(location.search).get('theme') === 'template') setEditorTheme('template', false);
   if(location.hash === '#view-editor'){
     function jumpToEditor(){
       if(!viewEditor) return;

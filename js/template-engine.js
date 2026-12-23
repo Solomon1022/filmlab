@@ -1,0 +1,512 @@
+/* ==================== FILMLAB · 模板渲染引擎（THEME 03） ==================== */
+/* 图层顺序：背景 → behind 文字 → 照片槽位 → INS 卡片 → 前景文字 → 装饰 → 颗粒/暗角 */
+window.TPL_ENGINE = (function(){
+  const BASE_W = 1350;
+
+  /* ---- 确定性随机（避免纸纹/颗粒每次重绘闪烁） ---- */
+  function mulberry32(seed){
+    let a = seed >>> 0;
+    return function(){
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const bgCache = {};
+  function bgImage(bg){
+    if(bg.kind !== 'img') return null;
+    if(bgCache[bg.id]) return bgCache[bg.id];
+    const img = new Image();
+    img.src = bg.src;
+    bgCache[bg.id] = img;
+    return img;
+  }
+
+  function tplById(id){ return TPL_DATA.TEMPLATES.find(t => t.id === id) || TPL_DATA.TEMPLATES[0]; }
+  function fontCss(id){ const f = TPL_DATA.FONTS.find(x => x.id === id); return f ? f.css : 'sans-serif'; }
+
+  /* ---- 画布尺寸 ---- */
+  function sizeFor(tpl){ return { w:BASE_W, h:Math.round(BASE_W * tpl.ratio[1] / tpl.ratio[0]) }; }
+
+  /* ---- 纸纹程序纹理 ---- */
+  const PAPER = {
+    paper:{base:'#f4efe6', spec:'#b7aa90', fiber:'#dcd2bd'},
+    beige:{base:'#efe3c8', spec:'#c4b184', fiber:'#dccfae'},
+    kraft:{base:'#d9b98c', spec:'#a9865a', fiber:'#c8a878'},
+    dark: {base:'#17130f', spec:'#3a322a', fiber:'#241f1a'},
+  };
+  function drawPaperBg(ctx, w, h, kind, seed){
+    const p = PAPER[kind] || PAPER.paper;
+    ctx.fillStyle = p.base; ctx.fillRect(0,0,w,h);
+    const rnd = mulberry32(seed || 7);
+    /* 斑点 */
+    for(let i=0;i<(w*h)/22000;i++){
+      ctx.fillStyle = rnd()>0.5 ? p.spec : p.fiber;
+      ctx.globalAlpha = 0.04 + rnd()*0.05;
+      const s = 0.5 + rnd()*1.6;
+      ctx.beginPath(); ctx.arc(rnd()*w, rnd()*h, s, 0, 7); ctx.fill();
+    }
+    /* 纤维横纹 */
+    ctx.globalAlpha = 0.05; ctx.strokeStyle = p.fiber; ctx.lineWidth = 1;
+    for(let y=0;y<h;y+=3 + rnd()*4){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w, y + (rnd()-0.5)*2); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawImageCover(ctx, img, x, y, w, h){
+    const iw = img.naturalWidth || img.width || 0;
+    const ih = img.naturalHeight || img.height || 0;
+    if(!iw || !ih) return;
+    const s = Math.max(w/iw, h/ih);
+    const dw = iw*s, dh = ih*s;
+    ctx.drawImage(img, x + (w-dw)/2, y + (h-dh)/2, dw, dh);
+  }
+
+  /* ---- 背景（含上下硬切/左右双栏的固定纸区、窗格的格底） ---- */
+  function drawBackground(ctx, tpl, st, w, h){
+    if(tpl.cat === 'ins'){ ctx.fillStyle = '#16140f'; ctx.fillRect(0,0,w,h); return; }
+    const bgId = (st.bg && st.bg[tpl.id]) || tpl.bg || 'paper';
+    const bg = TPL_DATA.BACKGROUNDS.find(b => b.id === bgId) || TPL_DATA.BACKGROUNDS[0];
+    const custom = st.bgCustom;
+
+    if(tpl.id === 'split-v'){
+      drawPaperBg(ctx, w, h*0.50, tpl.topBg || 'paper', 11);
+      paintBg(ctx, 0, h*0.50, w, h*0.50, bg, custom, 12);
+    } else if(tpl.id === 'split-h'){
+      drawPaperBg(ctx, w*0.50, h, tpl.leftBg || 'paper', 13);
+      paintBg(ctx, w*0.50, 0, w*0.50, h, bg, custom, 14);
+    } else if(tpl.id === 'grid4'){
+      drawPaperBg(ctx, w, h, 'paper', 15);
+      const cells = [[0,0],[0.5,0],[0,0.5],[0.5,0.5]];
+      (tpl.cellBgs||[]).forEach((c, i)=>{
+        if(!c) return;
+        const cb = TPL_DATA.BACKGROUNDS.find(b => b.id === c);
+        if(cb) paintBg(ctx, cells[i][0]*w, cells[i][1]*h, w*0.5, h*0.5, cb, null, 16+i);
+      });
+    } else if(tpl.id === 'contact'){
+      drawPaperBg(ctx, w, h, 'dark', 17);
+    } else {
+      paintBg(ctx, 0, 0, w, h, bg, custom, 18);
+    }
+  }
+  function paintBg(ctx, x, y, w, h, bg, custom, seed){
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    if(custom && custom.complete && (custom.naturalWidth || custom.width)){ drawImageCover(ctx, custom, x, y, w, h); ctx.restore(); return; }
+    if(bg.kind === 'img'){
+      const img = bgImage(bg);
+      if(img && img.complete && (img.naturalWidth || img.width)){ drawImageCover(ctx, img, x, y, w, h); }
+      else drawPaperBg(ctx, w, h, 'paper', seed);
+      ctx.restore();
+      return;
+    }
+    drawPaperBg(ctx, w, h, bg.id, seed);
+    ctx.restore();
+  }
+
+  /* ---- 滤镜 CSS（槽位照片：预设滤镜 + 模板调色） ---- */
+  function presetCss(id){
+    if(!id || !window.DATA) return '';
+    const f = window.DATA.FILTER_PRESETS.find(x => x.id === id);
+    if(!f) return '';
+    const c = f.css || {};
+    const p = v => (v===undefined || v===null) ? '' : v;
+    return `brightness(${p(c.br)||1}) contrast(${p(c.ct)||1}) saturate(${p(c.sa)||1}) sepia(${p(c.se)||0}) hue-rotate(${p(c.hu)||0}deg) grayscale(${p(c.gr)||0}) blur(${p(c.bl)||0}px)`;
+  }
+  function slotFilter(st, tpl, idx){
+    const g = TPL_DATA.GRADES[tpl.photoGrade] || TPL_DATA.GRADES.none;
+    const pre = presetCss(st.filters && st.filters[idx]);
+    let grade = `brightness(${g.br}) contrast(${g.ct}) saturate(${g.sa}) sepia(${g.se}) hue-rotate(${g.hu}deg)`;
+    if((tpl.bw||[]).includes(idx)) grade = `grayscale(1) contrast(${g.ct}) brightness(${g.br})`;
+    return (pre ? pre + ' ' : '') + grade;
+  }
+
+  /* ---- 半色调波点 ---- */
+  function halftoneCanvas(img, pitch, color){
+    const maxW = 260;
+    const s = Math.min(1, maxW / img.naturalWidth);
+    const w = Math.max(8, Math.round(img.naturalWidth * s));
+    const h = Math.max(8, Math.round(img.naturalHeight * s));
+    const src = document.createElement('canvas'); src.width = w; src.height = h;
+    const c1 = src.getContext('2d');
+    c1.filter = 'grayscale(1) contrast(1.12) brightness(1.02)';
+    c1.drawImage(img, 0, 0, w, h);
+    const data = c1.getImageData(0, 0, w, h).data;
+    const out = document.createElement('canvas'); out.width = w; out.height = h;
+    const c2 = out.getContext('2d');
+    c2.fillStyle = color; 
+    const p = Math.max(2, pitch * w / 300);
+    for(let gy=0; gy<p*4; gy++){
+      for(let gx=0; gx<p*4; gx++){
+        const cx = Math.min(w-1, Math.round((gx+0.5)*w/(p*4)));
+        const cy = Math.min(h-1, Math.round((gy+0.5)*h/(p*4)));
+        const i = (cy*w + cx)*4;
+        const lum = (data[i]*0.2126 + data[i+1]*0.7152 + data[i+2]*0.0722)/255;
+        const r = Math.pow(1-lum, 1.15) * p * 0.46;
+        if(r > 0.25){
+          c2.beginPath(); c2.arc(cx, cy, r, 0, 7); c2.fill();
+        }
+      }
+    }
+    return out;
+  }
+  let halftoneCache = {__n:0};
+  function halftoneFor(img, pitch, color){
+    const k = img.src + '|' + pitch;
+    if(halftoneCache[k]) return halftoneCache[k];
+    const c = halftoneCanvas(img, pitch, color);
+    if(halftoneCache.__n > 40){ halftoneCache = {__n:0}; }
+    halftoneCache[k] = c; halftoneCache.__n++;
+    return c;
+  }
+
+  /* ---- 槽位照片 ---- */
+  function drawSlot(ctx, tpl, st, idx, w, h){
+    const img = st.photos && st.photos[idx];
+    const g = tpl.slotsGeom[idx];
+    if(!g) return;
+    const x = g.nx*w, y = g.ny*h, sw = g.nw*w, sh = g.nh*h;
+    ctx.save();
+    if(g.rot){ ctx.translate(x+sw/2, y+sh/2); ctx.rotate(g.rot*Math.PI/180); ctx.translate(-(x+sw/2), -(y+sh/2)); }
+    /* 相框 */
+    if(g.frame){
+      drawFrame(ctx, g, x, y, sw, sh, w);
+    }
+    if(!img) { ctx.restore(); return; }
+    /* 裁剪 */
+    const shape = g.shape || 'rect';
+    const pad = g.frame === 'polaroid' ? 0.045*sw : (g.frame ? g.frameW*w : 0);
+    ctx.beginPath();
+    if(shape === 'circle'){ ctx.arc(x+sw/2, y+sh/2, Math.min(sw,sh)/2 - pad, 0, 7); }
+    else { roundRect(ctx, x+pad, y+pad, sw-2*pad, sh-2*pad, g.frame === 'polaroid' ? 0 : pad*0.6); }
+    ctx.clip();
+
+    let source = img;
+    if((tpl.halftone||[]).includes(idx)){
+      source = halftoneFor(img, st.pitch || 7, '#2b211b');
+    }
+    ctx.filter = slotFilter(st, tpl, idx);
+    drawImageCover(ctx, source, x+pad, y+pad, sw-2*pad, sh-2*pad);
+    ctx.filter = 'none';
+    ctx.restore();
+  }
+  function drawFrame(ctx, g, x, y, sw, sh, w){
+    ctx.save();
+    if(g.frame === 'polaroid'){
+      const fw = 0.05*sw, fb = 0.20*sh;
+      ctx.fillStyle = '#fbfbf7';
+      ctx.shadowColor = 'rgba(40,30,20,0.35)'; ctx.shadowBlur = 0.02*w; ctx.shadowOffsetY = 0.008*w;
+      roundRect(ctx, x, y, sw, sh, 0.008*w); ctx.fill();
+      ctx.shadowColor = 'transparent';
+      return;
+    }
+    if(g.frame === 'white' || g.frame === 'thin'){
+      const bw = g.frameW*w;
+      ctx.fillStyle = '#fbfbf7';
+      ctx.shadowColor = 'rgba(30,25,15,0.3)'; ctx.shadowBlur = 0.015*w; ctx.shadowOffsetY = 0.006*w;
+      roundRect(ctx, x-bw, y-bw, sw+2*bw, sh+2*bw, 0.006*w); ctx.fill();
+      ctx.shadowColor = 'transparent';
+      return;
+    }
+    ctx.restore();
+  }
+
+  function roundRect(ctx, x, y, w, h, r){
+    r = Math.min(r, w/2, h/2);
+    ctx.beginPath();
+    ctx.moveTo(x+r, y);
+    ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r);
+    ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r);
+    ctx.closePath();
+  }
+
+  /* ---- 文字 ---- */
+  function textValue(st, tpl, t){
+    const o = st.texts && st.texts[tpl.id] && st.texts[tpl.id][t.key];
+    if(o !== undefined && o !== null) return o;
+    return t.def[I18N.lang] || t.def.zh;
+  }
+  function wrapLines(ctx, text, maxW){
+    const words = String(text).split(/\s+/).filter(Boolean);
+    const lines = []; let cur = '';
+    for(const wd of words){
+      const test = cur ? cur + ' ' + wd : wd;
+      if(ctx.measureText(test).width > maxW && cur){ lines.push(cur); cur = wd; }
+      else cur = test;
+    }
+    if(cur) lines.push(cur);
+    return lines.length ? lines : [''];
+  }
+  function drawText(ctx, t, tpl, st, w, h){
+    const val = textValue(st, tpl, t);
+    if(!val) return;
+    const font = (st.fonts && st.fonts[tpl.id] && st.fonts[tpl.id][t.key]) || t.font || 'hand';
+    const align = (st.aligns && st.aligns[tpl.id] && st.aligns[tpl.id][t.key]) || t.align || 'center';
+    const size = t.size * w;
+    ctx.font = `${size}px ${fontCss(font)}`;
+    ctx.fillStyle = t.color || '#2b211b';
+    ctx.textBaseline = 'middle';
+
+    if(t.arc){
+      drawArcText(ctx, val, t.arc, size, t.color || '#2b211b', align);
+      return;
+    }
+    ctx.textAlign = align === 'center' ? 'center' : align;
+    const maxW = t.nw * w;
+    const lines = (t.wrap || val.length > 40) ? wrapLines(ctx, val, maxW) : [val];
+    const lh = size * (t.lineH || 1.25);
+    const startY = t.ny*h - (lines.length-1)*lh/2;
+    lines.forEach((ln, i) => {
+      const tx = align === 'center' ? t.nx*w + maxW/2 : align === 'right' ? t.nx*w + maxW : t.nx*w;
+      ctx.fillText(ln, tx, startY + i*lh, maxW);
+    });
+  }
+  function drawArcText(ctx, val, arc, size, color){
+    const {cx, cy, r} = arc;
+    const chars = Array.from(String(val));
+    const total = chars.length * size * 0.62;
+    const span = Math.min(1.9, total / r);
+    let ang = Math.PI/2 + span/2;
+    ctx.save();
+    ctx.font = `${size}px ${fontCss('hand')}`;
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for(const ch of chars){
+      const x = cx + r*Math.cos(ang);
+      const y = cy + r*Math.sin(ang);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(ang - Math.PI/2);
+      ctx.fillText(ch, 0, 0);
+      ctx.restore();
+      ang -= size*0.62 / r;
+    }
+    ctx.restore();
+  }
+
+  /* ---- 装饰 ---- */
+  function drawDeco(ctx, tpl, st, w, h){
+    (tpl.deco||[]).forEach(d => {
+      if(d === 'tape') drawTape(ctx, w, h);
+      else if(d === 'stamps') drawStamps(ctx, w, h);
+      else if(d === 'sprocket') drawSprocket(ctx, w, h);
+      else if(d === 'gridlines') drawGridlines(ctx, w, h);
+      else if(d === 'pagedivide') drawPageDivide(ctx, w, h);
+    });
+  }
+  function drawTape(ctx, w, h){
+    ctx.save();
+    ctx.globalAlpha = 0.55; ctx.fillStyle = '#e8dfc8';
+    const rnd = mulberry32(21);
+    for(let i=0;i<4;i++){
+      const x = (i%2===0 ? 0.03 : 0.93)*w, y = (i<2 ? 0.05 : 0.93)*h;
+      ctx.save();
+      ctx.translate(x, y); ctx.rotate((rnd()-0.5)*0.5);
+      ctx.fillRect(-0.05*w, -0.008*h, 0.1*w, 0.016*h);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  function drawStamps(ctx, w, h){
+    ctx.save();
+    ctx.strokeStyle = '#8c5b3f'; ctx.lineWidth = 0.0028*w; ctx.globalAlpha = 0.75;
+    const rnd = mulberry32(31);
+    for(let i=0;i<2;i++){
+      const x = (0.88 + rnd()*0.02)*w, y = (0.10 + rnd()*0.12)*h, r = 0.045*w;
+      roundRect(ctx, x-r, y-r, 2*r, 2*r, 0.004*w);
+      ctx.setLineDash([0.008*w, 0.006*w]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(x, y, r*0.5, 0, 7); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x-r*0.8, y); ctx.lineTo(x+r*0.8, y);
+      ctx.moveTo(x, y-r*0.8); ctx.lineTo(x, y+r*0.8);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawSprocket(ctx, w, h){
+    ctx.save();
+    ctx.fillStyle = '#0c0a08';
+    const rnd = mulberry32(41);
+    const r = 0.011*w;
+    for(let i=0;i<16;i++){
+      const x = (i+0.5)*w/16, y1 = 0.045*h, y2 = 0.955*h;
+      roundRect(ctx, x-r, y1-r, 2*r, 2*r, r*0.4); ctx.fill();
+      roundRect(ctx, x-r, y2-r, 2*r, 2*r, r*0.4); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawGridlines(ctx, w, h){
+    ctx.save();
+    ctx.strokeStyle = '#b9ad92'; ctx.lineWidth = 0.0016*w;
+    ctx.beginPath();
+    ctx.moveTo(w*0.5, 0); ctx.lineTo(w*0.5, h);
+    ctx.moveTo(0, h*0.5); ctx.lineTo(w, h*0.5);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function drawPageDivide(ctx, w, h){
+    ctx.save();
+    ctx.strokeStyle = '#b9ad92'; ctx.lineWidth = 0.0016*w;
+    ctx.beginPath(); ctx.moveTo(w*0.5, h*0.03); ctx.lineTo(w*0.5, h*0.97); ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---- INS 系统提示卡片 ---- */
+  function cardText(st, tpl, key, fallback){
+    const o = st.texts && st.texts[tpl.id] && st.texts[tpl.id][key];
+    if(o !== undefined && o !== null) return o;
+    return fallback;
+  }
+  function drawIcon(ctx, icon, x, y, s, color){
+    ctx.save();
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = Math.max(1.5, s*0.06);
+    if(icon === 'eye'){
+      ctx.beginPath(); ctx.arc(x, y, s*0.34, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, s*0.12, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x-s*0.55, y+s*0.55); ctx.lineTo(x+s*0.55, y-s*0.55); ctx.stroke();
+    } else if(icon === 'wifi'){
+      ctx.beginPath(); ctx.arc(x, y+s*0.08, s*0.30, Math.PI*0.75, Math.PI*2.25); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y+s*0.08, s*0.5, Math.PI*0.75, Math.PI*2.25); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y-s*0.1, s*0.06, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x-s*0.55, y-s*0.45); ctx.lineTo(x+s*0.55, y+s*0.45); ctx.stroke();
+    } else if(icon === 'bang'){
+      ctx.beginPath();
+      ctx.moveTo(x, y-s*0.5); ctx.lineTo(x+s*0.4, y+s*0.3); ctx.lineTo(x-s*0.4, y+s*0.3);
+      ctx.closePath(); ctx.stroke();
+      ctx.fillRect(x-s*0.05, y+s*0.42, s*0.1, s*0.1);
+    } else if(icon === 'spinner'){
+      ctx.beginPath(); ctx.arc(x, y, s*0.34, 0, 7);
+      ctx.strokeStyle = color; ctx.globalAlpha = 0.35; ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(x, y, s*0.34, -Math.PI/2, -Math.PI/2 + Math.PI*0.7); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawCard(ctx, tpl, st, w, h){
+    const c = tpl.card; if(!c) return;
+    const pos = c.pos;
+    const x = pos.nx*w, y = pos.ny*h, cw = pos.nw*w;
+    const title = cardText(st, tpl, (c.title&&c.title.key), c.title ? c.title.def : '');
+    const desc = c.desc ? cardText(st, tpl, c.desc.key, c.desc.def) : '';
+    const btn = c.btn ? cardText(st, tpl, c.btn.key, c.btn.def) : '';
+
+    if(c.mini){
+      /* 左下角小加载卡 */
+      const mh = 0.085*h;
+      ctx.save();
+      ctx.fillStyle = 'rgba(18,18,20,0.72)';
+      roundRect(ctx, x, y, cw, mh, 0.02*w); ctx.fill();
+      const s = mh*0.5;
+      drawIcon(ctx, 'spinner', x + s, y + mh/2, s*0.9, '#f5f5f7');
+      ctx.fillStyle = '#f5f5f7';
+      ctx.font = `${(c.title.size || 0.024)*w}px ${fontCss('sans')}`;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(title, x + s*2.2, y + mh/2);
+      ctx.restore();
+      return;
+    }
+
+    /* 内容高度估算 */
+    const titleSize = (c.title.size||0.035)*w;
+    const descSize = (c.desc? c.desc.size : 0.021)*w;
+    const btnSize = (c.btn? c.btn.size : 0.023)*w;
+    const pad = 0.05*cw;
+    const iconS = titleSize*1.5;
+    const lines = Math.max(1, Math.ceil(desc.length / 42));
+    const chh = pad*1.1 + iconS + titleSize*1.5 + (desc ? lines*descSize*1.6 : 0) + (btn ? btnSize*2.6 : 0);
+
+    ctx.save();
+    if(c.dark){
+      ctx.fillStyle = 'rgba(20,20,22,0.74)';
+      ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 0.03*w;
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,0.90)';
+      ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 0.03*w;
+    }
+    roundRect(ctx, x, y, cw, chh, 0.028*cw); ctx.fill();
+    ctx.shadowColor = 'transparent';
+
+    let cy = y + pad*0.8 + iconS/2;
+    const ink = c.dark ? '#f5f5f7' : '#1c1c1e';
+    const sub = c.dark ? '#a7a7ad' : '#5c5c60';
+    if(c.icon && c.icon !== 'none'){ drawIcon(ctx, c.icon, x + iconS*0.72, cy, iconS*0.72, ink); cy += iconS/2 + titleSize*0.9; }
+    else cy += iconS*0.3;
+
+    ctx.fillStyle = ink;
+    ctx.font = `${titleSize}px ${fontCss(c.title.font || 'sans')}`;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(title, x + pad, cy, cw - 2*pad);
+    cy += titleSize*1.5;
+
+    if(desc){
+      ctx.fillStyle = sub;
+      ctx.font = `${descSize}px ${fontCss(c.desc.font || 'sans')}`;
+      const dl = wrapLines(ctx, desc, cw - 2*pad);
+      dl.forEach(ln => { ctx.fillText(ln, x + pad, cy, cw - 2*pad); cy += descSize*1.6; });
+    }
+    if(btn){
+      const bw = ctx.measureText(btn).width + btnSize*1.4;
+      const bh = btnSize*2.0;
+      cy += btnSize*0.6;
+      ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1.2, btnSize*0.08);
+      roundRect(ctx, x + pad, cy, bw, bh, bh*0.5); ctx.stroke();
+      ctx.fillStyle = ink;
+      ctx.font = `${btnSize}px ${fontCss(c.btn.font || 'sans')}`;
+      ctx.fillText(btn, x + pad + bw/2, cy + bh/2, bw);
+    }
+    ctx.restore();
+  }
+
+  /* ---- 颗粒 + 暗角 ---- */
+  function drawFinish(ctx, w, h, tpl){
+    const rnd = mulberry32(51);
+    ctx.save();
+    ctx.globalAlpha = 0.05;
+    ctx.fillStyle = '#000';
+    const n = (w*h)/16000;
+    for(let i=0;i<n;i++){ ctx.fillRect(rnd()*w, rnd()*h, 1.2, 1.2); }
+    ctx.restore();
+    ctx.save();
+    const g = ctx.createRadialGradient(w/2, h/2, Math.min(w,h)*0.45, w/2, h/2, Math.max(w,h)*0.72);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, tpl.cat === 'ins' ? 'rgba(0,0,0,0.34)' : 'rgba(0,0,0,0.16)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+
+  /* ---- 主渲染 ---- */
+  function render(canvas, st){
+    const tpl = tplById(st.tplId);
+    const {w, h} = sizeFor(tpl);
+    if(canvas.width !== w) canvas.width = w;
+    if(canvas.height !== h) canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    ctx.textBaseline = 'middle';
+
+    drawBackground(ctx, tpl, st, w, h);
+    (tpl.texts||[]).filter(t => t.behind).forEach(t => drawText(ctx, t, tpl, st, w, h));
+    for(let i=0;i<tpl.slots;i++) drawSlot(ctx, tpl, st, i, w, h);
+    drawCard(ctx, tpl, st, w, h);
+    (tpl.texts||[]).filter(t => !t.behind).forEach(t => drawText(ctx, t, tpl, st, w, h));
+    drawDeco(ctx, tpl, st, w, h);
+    drawFinish(ctx, w, h, tpl);
+  }
+
+  function exportPNG(canvas, st){
+    const tpl = tplById(st.tplId);
+    return new Promise(res => {
+      canvas.toBlob(blob => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'filmlab-' + tpl.id + '.png';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        res(true);
+      }, 'image/png');
+    });
+  }
+
+  return { render, exportPNG, sizeFor, tplById, backgroundOf:function(st, tpl){ return (st.bg && st.bg[tpl.id]) || tpl.bg || 'paper'; } };
+})();

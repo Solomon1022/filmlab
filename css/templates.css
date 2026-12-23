@@ -1,0 +1,63 @@
+/* FILMLAB · Theme 03 — 模板（版型库 + 系统提示卡） */
+#view-editor[data-edtheme="template"] .ed-maincol,
+#view-editor[data-edtheme="template"] .ed-tools{display:none}
+#view-editor:not([data-edtheme="template"]) .tpl-embed{display:none}
+
+#tpl-canvas{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 270px);border-radius:2px;background:#fff;box-shadow:0 18px 36px -22px rgba(33,28,24,.36)}
+
+/* 模板库 */
+.tpl-gallery{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tpl-cat{flex-basis:100%;margin-top:6px;font-size:10px;letter-spacing:.18em;color:var(--red)}
+.tpl-cat:first-child{margin-top:0}
+.tpl-chip{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:7px 11px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--ink-soft);font:600 12px "Noto Sans SC",system-ui,sans-serif;cursor:pointer;transition:border-color .18s,color .18s,background .18s}
+.tpl-chip b{font-family:"Special Elite","Noto Sans SC",monospace;font-weight:400;font-size:9px;color:var(--red);letter-spacing:.04em}
+.tpl-chip:hover{border-color:var(--red);color:var(--red)}
+.tpl-chip.sel{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.tpl-chip.sel b{color:var(--paper);opacity:.85}
+.tpl-chip .tpl-rec{font-style:normal;font-size:9px;letter-spacing:.1em;padding:2px 7px;border-radius:99px;background:var(--red);color:#fff9f1}
+
+/* 照片槽 */
+.tpl-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:10px;margin-bottom:16px}
+.tpl-slot{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card)}
+.tpl-slot-thumb{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#efe9db}
+.tpl-slot-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.tpl-slot-empty{display:flex;align-items:center;justify-content:center;height:100%;font-size:10px;letter-spacing:.15em;color:var(--ink-soft)}
+.tpl-slot-del{position:absolute;top:4px;right:4px;width:20px;height:20px;border:0;border-radius:99px;background:rgba(20,16,12,.62);color:#fff;font-size:14px;line-height:1;cursor:pointer}
+.tpl-slot-ops{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.tpl-slot-ops .ig-btn{min-height:30px;padding:4px 8px;font-size:11px}
+.tpl-slot-filter{width:100%;min-height:30px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font-size:11px;padding:3px 6px}
+
+/* 背景 */
+.tpl-bgrow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tpl-bgchip{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--ink);font:600 11px "Noto Sans SC",system-ui,sans-serif;cursor:pointer}
+.tpl-bgchip:hover{border-color:var(--red);color:var(--red)}
+.tpl-bgchip.sel{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.tpl-bgsw{width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.16);display:inline-block;background-size:cover;background-position:center;background-color:#eee}
+.tpl-bgsw.paper{background:#f4efe6}
+.tpl-bgsw.beige{background:#efe3c8}
+.tpl-bgsw.kraft{background:#d9b98c}
+.tpl-bgsw.palm{background-image:url(../assets/backgrounds/palm.png)}
+.tpl-bgsw.pine{background-image:url(../assets/backgrounds/pine.png)}
+.tpl-bgsw.dark{background:#17130f}
+.tpl-bgsw.custom{background:var(--card);display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:var(--red);border-style:dashed}
+
+/* 波点密度 */
+.tpl-row{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.tpl-row label{color:var(--ink-soft);font:600 11px "Noto Sans SC",system-ui,sans-serif;white-space:nowrap}
+.tpl-row input[type=range]{flex:1;accent-color:var(--red)}
+
+/* 文字 */
+.tpl-texts{margin-bottom:14px}
+.tpl-text-item{margin-bottom:12px}
+.tpl-text-label{display:block;color:var(--ink-soft);font:600 10px "Noto Sans SC",system-ui,sans-serif;letter-spacing:.08em;margin-bottom:4px;text-transform:uppercase}
+.tpl-text-input{width:100%;min-height:54px;resize:vertical;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:400 12.5px "Noto Sans SC",system-ui,sans-serif;padding:7px 9px;outline:none}
+.tpl-text-input:focus{border-color:var(--red);box-shadow:0 0 0 2px rgba(168,68,47,.1)}
+.tpl-text-ops{display:flex;gap:6px;margin-top:6px}
+.tpl-text-ops select{flex:1;min-width:0;min-height:30px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font-size:11px;padding:3px 6px}
+
+@media (max-width:980px){
+  #view-editor[data-edtheme="template"].editor-section{overflow:visible}
+  #view-editor[data-edtheme="template"] .tpl-embed .igtheme-layout{grid-template-columns:minmax(0,1fr)}
+  #view-editor[data-edtheme="template"] .tpl-embed .ig-control-panel{position:static}
+  #tpl-canvas{max-height:73vh}
+}

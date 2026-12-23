@@ -1573,7 +1573,7 @@ window.Editor = (function(){
     else if(k === 'y'){ e.preventDefault(); redoHistory(); }
     else if(k === 's'){
       const ve = $('#view-editor');
-      if(ve && ve.classList.contains('active') && ve.dataset.edtheme !== 'instagram'){ e.preventDefault(); exportPNG(); }
+      if(ve && ve.classList.contains('active') && ve.dataset.edtheme === 'retro'){ e.preventDefault(); exportPNG(); }
     }
   });
   document.addEventListener('keydown', function(e){
@@ -1581,7 +1581,7 @@ window.Editor = (function(){
     if(!state.selectedId || !state.img) return;
     const tg = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
     if(tg === 'input' || tg === 'textarea' || tg === 'select' || (e.target && e.target.isContentEditable)) return;
-    const ve = $('#view-editor'); if(!ve || !ve.classList.contains('active') || ve.dataset.edtheme === 'instagram') return;
+    const ve = $('#view-editor'); if(!ve || !ve.classList.contains('active') || ve.dataset.edtheme !== 'retro') return;
     const step = e.shiftKey ? 10 : 1;
     let dx=0, dy=0;
     if(e.key === 'ArrowLeft') dx = -step; else if(e.key === 'ArrowRight') dx = step;

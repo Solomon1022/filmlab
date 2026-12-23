@@ -78,6 +78,7 @@
       if(window.Library && Library.addFiles){ try{ await Library.addFiles([file]); }catch(e){} }
       const ae=document.getElementById('view-editor')?.dataset.edtheme;
       if(ae==='instagram' && window.InstagramTheme && window.InstagramTheme.loadFile){ window.InstagramTheme.loadFile(file); }
+      else if(ae==='template' && window.TemplateTheme){ window.TemplateTheme.addPhoto(file); }
       else if(window.Editor){ await Editor.loadFile(file); }
       close();
     }catch(err){ setStatus('archiveLoadFailed', { msg:(err&&err.message)||String(err) }); }

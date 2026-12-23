@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="css/style.css?v=7">
 <link rel="stylesheet" href="css/editor-enhance.css?v=5">
 <link rel="stylesheet" href="css/instagram.css?v=5">
+<link rel="stylesheet" href="css/templates.css?v=1">
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
@@ -454,6 +455,7 @@
         <span class="ed-theme-label font-type">THEME</span>
         <button type="button" class="ed-theme-tab sel" role="tab" aria-selected="true" data-edtheme="retro"><span data-i18n="themeRetro">复古胶片</span><small>RETRO</small></button>
         <button type="button" class="ed-theme-tab" role="tab" aria-selected="false" data-edtheme="instagram"><span>Instagram</span><small>INS</small></button>
+        <button type="button" class="ed-theme-tab" role="tab" aria-selected="false" data-edtheme="template"><span data-i18n="themeTemplate">模板</span><small>TPL</small></button>
         <span class="ed-theme-note" data-i18n="editorThemesNote">两个独立的图片编辑主题 · 更多主题以后还会加</span>
       </div>
 
@@ -669,6 +671,58 @@
     </div>
       </div>
 
+      <!-- Theme 03 · 模板（版型库 + 系统提示卡，切换按钮见上方） -->
+      <div class="tpl-embed" id="ed-template-theme">
+        <div class="igtheme-head">
+          <div class="igtheme-kicker font-type">FILMLAB · THEME 03 / TEMPLATES</div>
+          <div class="igtheme-headmain">
+            <h2 class="font-brand">模板 <em data-i18n="tplWord">Templates</em></h2>
+            <p class="igtheme-lede" data-i18n-html="tplLedeHtml">十四款预先设计好的版型——复古胶片拼贴与 Instagram 风格系统提示卡。放入 1–4 张照片，应用会自动推荐合适的版型；背景、文字、卡片文案都能改，照片还能套滤镜。全程本地处理，导出 PNG。</p>
+          </div>
+        </div>
+
+        <div class="igtheme-layout tpl-layout">
+          <section class="ig-stage-panel" aria-label="模板预览">
+            <div class="tpl-gallery" id="tpl-gallery" role="tablist" aria-label="模板库"></div>
+            <div class="ig-preview-wrap" id="tplDrop">
+              <canvas id="tpl-canvas" width="1350" height="1800" aria-label="模板预览画布"></canvas>
+              <div class="ig-dropmark" aria-hidden="true" data-i18n="igDropMark">松手，换这张照片</div>
+            </div>
+            <div class="ig-preview-foot">
+              <span class="font-type" id="tpl-dim">3:4 · 1350 × 1800</span>
+              <span id="tpl-photo-name"></span>
+            </div>
+          </section>
+
+          <aside class="ig-control-panel" aria-label="模板设置">
+            <div class="igpanel-kicker font-type">PHOTOS</div>
+            <h2 class="font-brand" data-i18n="tplPhotosTitle">照片</h2>
+            <div class="tpl-slots" id="tpl-slots"></div>
+
+            <div class="igpanel-kicker font-type">BACKGROUND</div>
+            <h2 class="font-brand" data-i18n="tplBgTitle">背景</h2>
+            <div class="tpl-bgrow" id="tpl-bgrow"></div>
+            <div class="tpl-row">
+              <label for="tpl-pitch" data-i18n="tplPitch">波点密度</label>
+              <input type="range" id="tpl-pitch" min="3" max="14" step="1" value="7" aria-label="波点密度">
+            </div>
+
+            <div class="igpanel-kicker font-type">TEXT</div>
+            <h2 class="font-brand" data-i18n="tplTextTitle">文字</h2>
+            <div class="tpl-texts" id="tpl-texts"></div>
+
+            <div class="ig-submit-row">
+              <button type="button" class="ig-btn ig-btn-primary ig-btn-export" id="tpl-export" data-i18n="exportPng">导出 PNG</button>
+              <button type="button" class="ig-btn" id="tpl-save-library" data-i18n="igSaveLibrary">存到本地图库</button>
+              <button type="button" class="ig-btn" id="tpl-reset" data-i18n="igReset">重置</button>
+            </div>
+            <p class="ig-msg" id="tpl-msg" role="status"></p>
+            <input type="file" id="tpl-file" accept="image/*" hidden>
+            <input type="file" id="tpl-bg-file" accept="image/*" hidden>
+          </aside>
+        </div>
+      </div>
+
     </div>
   </section>
 </main>
@@ -712,6 +766,10 @@
 <script src="js/booth.js?v=9"></script>
 <script src="js/editor.js?v=24"></script>
 <script src="js/instagram.js?v=7"></script>
+<script src="js/templates.js?v=1"></script>
+<script src="js/template-engine.js?v=1"></script>
+<script src="js/predict.js?v=1"></script>
+<script src="js/template-ui.js?v=1"></script>
 <script src="js/main.js?v=2"></script>
 <script src="js/export.js?v=4"></script>
 <script src="js/pwa.js?v=2" defer></script>
