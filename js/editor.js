@@ -54,6 +54,53 @@ window.Editor = (function(){
     sample:null, comparing:false,
   };
 
+  /* 2026-12-23: 20-step undo / redo for the editor state */
+  const HISTORY_LIMIT = 20;
+  let history = [], historyPos = -1, historyTimer = 0, applyingHistory = false;
+  function snapState(){
+    const o = {};
+    for(const k in state){ if(k === 'img' || k === 'comparing' || k === 'selectedId') continue; o[k] = state[k]; }
+    try{ return JSON.stringify(o); }catch(err){ return ''; }
+  }
+  function updateHistoryButtons(){
+    const u = $('#ed-undo'), r = $('#ed-redo');
+    if(u) u.disabled = historyPos <= 0;
+    if(r) r.disabled = historyPos < 0 || historyPos >= history.length - 1;
+  }
+  function pushHistory(){
+    if(applyingHistory || !state.img) return;
+    const sn = snapState();
+    if(history[historyPos] === sn) return;
+    history = history.slice(0, historyPos + 1);
+    history.push(sn);
+    if(history.length > HISTORY_LIMIT + 1) history.shift();
+    historyPos = history.length - 1;
+    updateHistoryButtons();
+  }
+  function queueHistory(){
+    if(applyingHistory || !state.img) return;
+    if(historyTimer) return;
+    historyTimer = setTimeout(function(){ historyTimer = 0; pushHistory(); }, 420);
+  }
+  function flushHistory(){ if(historyTimer){ clearTimeout(historyTimer); historyTimer = 0; } pushHistory(); }
+  function resetHistory(){ if(historyTimer){ clearTimeout(historyTimer); historyTimer = 0; } history = []; historyPos = -1; pushHistory(); }
+  function moveHistory(delta){
+    flushHistory();
+    const i = historyPos + delta;
+    if(i < 0 || i >= history.length) return;
+    historyPos = i;
+    applyingHistory = true;
+    try{
+      const sn = JSON.parse(history[i]);
+      Object.assign(state, sn);
+      state.comparing = false; state.selectedId = null;
+      if(state.img && snapState().length){ renderAll(); schedule(); updateInfo(); }
+    }catch(err){ historyPos = i - delta; }
+    finally{ applyingHistory = false; updateHistoryButtons(); }
+  }
+  function undoHistory(){ moveHistory(-1); }
+  function redoHistory(){ moveHistory(1); }
+
   const framePreset = () => FRAME_PRESETS.find(x => x.id === state.frame);
   const filterPreset = id => FILTER_PRESETS.find(x => x.id === id);
   const activeFilter = () => state.filters.find(x => x.uid === state.activeFilterUid) || null;
@@ -633,6 +680,7 @@ window.Editor = (function(){
   /* ==================== 预览与导出 ==================== */
   let rafPending = 0;
   function schedule(){
+    queueHistory();
     if(rafPending) return;
     rafPending = requestAnimationFrame(() => {
       rafPending = 0;
@@ -727,6 +775,7 @@ window.Editor = (function(){
     state.sample = makeSample();
     renderAll();
     schedule();
+    resetHistory();
     Util.toast(t('toastImageLoaded'));
   }
 
@@ -1095,6 +1144,13 @@ window.Editor = (function(){
   /* ==================== 动作 ==================== */
   function onAction(a, target){
     switch(a){
+      case 'ed-undo':
+        undoHistory();
+        break;
+      case 'ed-redo':
+        redoHistory();
+        break;
+
       case 'ed-open':
         $('#ed-file').click();
         break;
@@ -1422,6 +1478,17 @@ window.Editor = (function(){
       if(state.img) schedule();
     });
   }
+  // initialize history state and keyboard undo/redo
+  updateHistoryButtons();
+  document.addEventListener('keydown', function(e){
+    if(!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const tg = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+    if(tg === 'input' || tg === 'textarea' || (e.target && e.target.isContentEditable)) return;
+    const k = e.key.toLowerCase();
+    if(k === 'z'){ e.preventDefault(); if(e.shiftKey) redoHistory(); else undoHistory(); }
+    else if(k === 'y'){ e.preventDefault(); redoHistory(); }
+  });
+  resetHistory();
 
   return { init, enter, onLeave, onAction, onInput, onChange, loadFile, resizeFilterGrid: sizeFilterGrid, getState: () => state, getFrameGeom: frameGeom };
 })();
