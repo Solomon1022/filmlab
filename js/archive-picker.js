@@ -6,7 +6,7 @@
   const API='https://fanroom.sequflow.com/api/archive';
   const PROXY='https://fanroom.sequflow.com/api/archive-image?u=';
   let data=null, loading=null, dialog=null, pools=null;
-  let collection='all', year='', shot='', tag='', sort='new', query='', limit=60, filtered=[], busy=false;
+  let collection='all', year='', shot='', tag='', sort='new', query='', limit=60, filtered=[], busy=false, mode='select', addedIds=new Set();
   let status={key:'archiveLoadingLibrary', vars:{}};
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   function mediaUrl(u){ if(!u) return ''; return /^https?:/i.test(u)?u:('https://media.sequflow.com/'+String(u).replace(/^\/+/,'')); }
@@ -121,22 +121,38 @@
       if(!filtered.length) grid.innerHTML='<div class="ap-empty">'+esc(t('archiveNoResults'))+'</div>';
       else grid.innerHTML=filtered.slice(0,limit).map((x,i)=>{
         const sub=[x.y||'',x.s||'',x.c||''].filter(Boolean).join(' · ');
-        return '<button type="button" class="ap-item" data-idx="'+i+'" title="'+esc(x.n)+'"><img loading="lazy" decoding="async" src="'+esc(thumbOf(x))+'" alt=""><span class="ap-name">'+esc(x.n)+'</span><span class="ap-sub">'+esc(sub)+'</span></button>';
+        return '<div class="ap-cell"><button type="button" class="ap-item" data-idx="'+i+'" title="'+esc(x.n)+'"><img loading="lazy" decoding="async" src="'+esc(thumbOf(x))+'" alt=""><span class="ap-name">'+esc(x.n)+'</span><span class="ap-sub">'+esc(sub)+'</span></button><button type="button" class="ap-plus'+(addedIds.has(x.i)?' added':'')+'" data-apadd="'+i+'" title="'+esc(t('archiveAddToLibrary'))+'" aria-label="'+esc(t('archiveAddToLibrary'))+'">'+(addedIds.has(x.i)?'✓':'＋')+'</button></div>';
       }).join('');
     }
     if(more) more.hidden=filtered.length<=limit;
     const st=document.getElementById('apStatus');
-    if(st){ st.textContent = I18N.lang==='zh' ? ('筛选出 '+filtered.length+' 张 · 点一张载入并加入本地图库') : ('Results: '+filtered.length+' photos · Click one to load and add it to your local library'); }
+    if(st){ st.textContent = I18N.lang==='zh' ? (mode==='add' ? ('筛选出 '+filtered.length+' 张 · 点一张加入本地图库') : ('筛选出 '+filtered.length+' 张 · 点一张载入并加入本地图库')) : (mode==='add' ? ('Results: '+filtered.length+' photos · Click one to add it to your local library') : ('Results: '+filtered.length+' photos · Click one to load and add it to your local library')); }
+  }
+  async function fileFromItem(it){
+    const r=await fetch(PROXY+encodeURIComponent(mediaUrl(it.u)));
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const blob=await r.blob();
+    return new File([blob], 'archive-'+String(it.i).replace(/[^\w.-]+/g,'_')+'.'+(blob.type==='image/jpeg'?'jpg':'webp'), {type:blob.type||'image/webp'});
+  }
+  async function addOnly(idx){
+    if(busy) return; const it=filtered[idx]; if(!it) return;
+    if(addedIds.has(it.i)){ setStatus('archiveAlreadyAdded'); return; }
+    busy=true; setStatus('archiveAdding');
+    try{
+      const file=await fileFromItem(it);
+      if(window.Library && Library.addFiles) await Library.addFiles([file]);
+      else throw new Error('Library unavailable');
+      addedIds.add(it.i); render();
+    }catch(err){ setStatus('archiveAddFailed', { msg:(err&&err.message)||String(err) }); }
+    finally{ busy=false; }
   }
   async function pick(idx){
+    if(mode==='add'){ return addOnly(idx); }
     if(busy) return; const it=filtered[idx]; if(!it) return; busy=true;
     setStatus('archiveLoadingPhoto');
     try{
-      const r=await fetch(PROXY+encodeURIComponent(mediaUrl(it.u)));
-      if(!r.ok) throw new Error('HTTP '+r.status);
-      const blob=await r.blob();
-      const file=new File([blob], 'archive-'+String(it.i).replace(/[^\w.-]+/g,'_')+'.'+(blob.type==='image/jpeg'?'jpg':'webp'), {type:blob.type||'image/webp'});
-      if(window.Library && Library.addFiles){ try{ await Library.addFiles([file]); }catch(e){} }
+      const file=await fileFromItem(it);
+      if(window.Library && Library.addFiles){ try{ await Library.addFiles([file]); addedIds.add(it.i); }catch(e){} }
       const ae=document.getElementById('view-editor')?.dataset.edtheme;
       if(ae==='instagram' && window.InstagramTheme && window.InstagramTheme.loadFile){ window.InstagramTheme.loadFile(file); }
       else if(ae==='template' && window.TemplateTheme){ window.TemplateTheme.addPhoto(file); }
@@ -170,6 +186,9 @@
       '.ap-tag{border:1px solid var(--line,#d6cbb7);border-radius:999px;background:transparent;padding:3px 8px;font-size:10px;color:var(--ink-soft,#5f574f);cursor:pointer}.ap-tag span{opacity:.55;font-size:8px}.ap-tag:hover{border-color:var(--red,#a8442f);color:var(--red,#a8442f)}.ap-tag.sel{background:var(--red,#a8442f);border-color:var(--red,#a8442f);color:#fff8ee}',
       '.ap-status{font-size:11px;color:var(--ink-soft,#5f574f);padding:4px 2px 8px}',
       '.ap-grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px;padding:0 2px 8px;align-content:start}',
+      '.ap-cell{position:relative;min-width:0;display:flex}.ap-cell .ap-item{flex:1 1 auto;width:100%}',
+      '.ap-plus{position:absolute;top:7px;right:7px;z-index:2;display:flex;align-items:center;justify-content:center;width:28px;height:28px;border:1px solid rgba(255,255,255,.65);border-radius:50%;padding:0;background:rgba(24,20,16,.7);color:#fff8ed;font:400 19px/1 Arial,sans-serif;cursor:pointer}',
+      '.ap-plus:hover{background:var(--red,#a8442f);border-color:var(--red,#a8442f)}.ap-plus.added{background:var(--red,#a8442f);border-color:var(--red,#a8442f)}',
       '.ap-item{display:flex;flex-direction:column;gap:3px;min-width:0;border:1px solid var(--line,#d6cbb7);border-radius:8px;background:var(--card,#fff);color:inherit;padding:4px;cursor:pointer;text-align:left;font-family:inherit}',
       '.ap-item:hover{border-color:var(--red,#a8442f)}.ap-item img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:5px;background:#ddd}',
       '.ap-name{font-size:10px;line-height:1.35;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}',
@@ -194,6 +213,7 @@
       const tg=e.target.closest('[data-aptag]'); if(tg){ tag=(tag===tg.dataset.aptag?'':tg.dataset.aptag); limit=60; syncFacetOptions(); render(); return; }
       if(e.target.closest('#apClear')){ year=''; shot=''; tag=''; query=''; sort='new'; limit=60; const s=document.getElementById('apSearch'); if(s)s.value=''; syncFacetOptions(); render(); return; }
       if(e.target.closest('#apMore')){ limit+=60; render(); return; }
+      const addb=e.target.closest('[data-apadd]'); if(addb){ addOnly(+addb.dataset.apadd); return; }
       const it=e.target.closest('.ap-item'); if(it) pick(+it.dataset.idx);
     });
     dialog.addEventListener('change', e=>{
@@ -217,7 +237,8 @@
     dialog.querySelectorAll('[data-aplabel]').forEach(el=>{ el.textContent=labs[el.dataset.aplabel]||''; });
     const clear=dialog.querySelector('#apClear'); if(clear) clear.textContent=t('archiveClearFilters');
   }
-  async function open(){
+  async function open(opts){
+    mode=(opts && opts.mode==='add') ? 'add' : 'select';
     ensureDialog(); localizeDialog(); setStatus('archiveLoadingLibrary'); $('#apGrid').innerHTML=''; $('#apMore').hidden=true;
     if(!dialog.open) dialog.showModal();
     try{ await load(); buildPools(); syncFacetOptions(); render(); }catch(err){ setStatus('archiveLibraryFailed', { msg:(err&&err.message)||String(err) }); }

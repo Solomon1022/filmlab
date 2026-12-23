@@ -319,6 +319,10 @@ window.Library = (function(){
         e.target.value = '';
       });
     }
+    const archiveAdd = $('#library-archive-add');
+    if(archiveAdd) archiveAdd.addEventListener('click', () => {
+      if(window.ArchivePicker && window.ArchivePicker.open) window.ArchivePicker.open({ mode:'add' });
+    });
     const dialog = $('#library-dialog');
     if(dialog){
       dialog.addEventListener('click', e => {
@@ -333,5 +337,5 @@ window.Library = (function(){
     refresh();
   }
 
-  return { init, open, openPicker, close, onAction, refresh, addBlob, saveCanvas };
+  return { init, open, openPicker, close, onAction, refresh, addFiles, addBlob, saveCanvas };
 })();
