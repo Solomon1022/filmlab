@@ -14,6 +14,7 @@ window.TemplateTheme = (function(){
     filters: {},     /* slotIdx -> filterId */
     htBy: {},        /* tplId -> [ {on, density, ...} ] independent halftone setting per slot */
     activeSlot: 0,   /* slot selected in the 照片 tab / 样式 tab */
+    photoAdj: {},    /* tplId -> [{zoom:1, x:0, y:0}] independent photo scale/pan per slot */
     bgCustom: null,
     predicted: false,
     userPicked: false,
@@ -76,11 +77,31 @@ window.TemplateTheme = (function(){
     if(state.activeSlot < 0 || state.activeSlot >= t.slots) state.activeSlot = 0;
     return arr[state.activeSlot];
   }
+  const ADJ_DEFAULTS = { zoom:1, x:0, y:0, flipH:false, flipV:false };
+  function adjList(t){
+    t = t || tpl();
+    if(!state.photoAdj[t.id]) state.photoAdj[t.id] = [];
+    const arr = state.photoAdj[t.id];
+    for(let i=0;i<t.slots;i++) if(!arr[i]) arr[i] = Object.assign({}, ADJ_DEFAULTS);
+    return arr;
+  }
+  function activeAdj(){ const t = tpl(); const arr = adjList(t); if(state.activeSlot < 0 || state.activeSlot >= t.slots) state.activeSlot = 0; return arr[state.activeSlot]; }
+  function syncTransformUI(){
+    const a = activeAdj(); if(!a) return;
+    const zn = document.getElementById('tpl-photo-zoom'); if(zn) zn.value = Math.round(a.zoom*100);
+    const zv = document.getElementById('tpl-photo-zoom-val'); if(zv) zv.textContent = Math.round(a.zoom*100)+'%';
+    const xn = document.getElementById('tpl-photo-x'); if(xn) xn.value = Math.round(a.x*100);
+    const xv = document.getElementById('tpl-photo-x-val'); if(xv) xv.textContent = String(Math.round(a.x*100));
+    const yn = document.getElementById('tpl-photo-y'); if(yn) yn.value = Math.round(a.y*100);
+    const yv = document.getElementById('tpl-photo-y-val'); if(yv) yv.textContent = String(Math.round(a.y*100));
+    const fh = document.getElementById('tpl-photo-fliph'); if(fh) fh.checked = !!a.flipH;
+    const fv = document.getElementById('tpl-photo-flipv'); if(fv) fv.checked = !!a.flipV;
+  }
   function selectSlot(i){
     const t = tpl(); if(i < 0 || i >= t.slots) return;
     state.activeSlot = i;
     document.querySelectorAll('.tpl-slot').forEach((el,n) => el.classList.toggle('is-active', n === i));
-    syncActivePhotoUI(); syncHalftoneUI();
+    syncActivePhotoUI(); syncHalftoneUI(); syncTransformUI();
   }
   function syncActivePhotoUI(){
     const t = tpl(); const arr = htList(t);
@@ -149,7 +170,7 @@ window.TemplateTheme = (function(){
         state.userPicked = true;
         state.activeSlot = 0;
         buildSlots(); buildTexts(); buildBg();
-        syncHalftoneUI();
+        syncHalftoneUI(); syncTransformUI();
         say('');
         renderAll();
       });
@@ -242,7 +263,7 @@ window.TemplateTheme = (function(){
         say(I18N.lang === 'zh' ? '已按照片自动推荐「' + tpl().name.zh + '」，可随时切换' : 'Auto-picked “' + tpl().name.en + '” — switch anytime');
       }
       state.activeSlot = Math.min(slotIdx, tpl().slots - 1);
-      buildSlots(); buildTexts(); buildBg(); buildGallery(); syncHalftoneUI(); renderAll();
+      buildSlots(); buildTexts(); buildBg(); buildGallery(); syncHalftoneUI(); syncTransformUI(); renderAll();
     };
     img.onerror = () => { Util.toast('load failed'); };
     img.src = url;
@@ -373,7 +394,7 @@ window.TemplateTheme = (function(){
     state.photos = {}; state.texts = {}; state.fonts = {}; state.aligns = {}; state.bg = {};
     state.filters = {}; state.bgCustom = null; state.predicted = false; state.userPicked = false; state.tplId = 'paper-collage';
     state.names = {}; state.htBy = {}; state.activeSlot = 0;
-    buildSlots(); buildTexts(); buildBg(); buildGallery(); syncHalftoneUI(); renderAll();
+    buildSlots(); buildTexts(); buildBg(); buildGallery(); syncHalftoneUI(); syncTransformUI(); renderAll();
   }
 
   /* ---------------- 事件绑定 ---------------- */
@@ -411,6 +432,71 @@ window.TemplateTheme = (function(){
     if(htOn){ htOn.addEventListener('change', () => { activeHt().on = htOn.checked; syncHalftoneUI(); renderAll(); }); }
     syncHalftoneUI();
 
+    // 2026-12-24: per-photo zoom / position / flips, plus direct drag & wheel on the preview canvas.
+    [['tpl-photo-zoom','zoom',100],['tpl-photo-x','x',100],['tpl-photo-y','y',100]].forEach(([id,key,scale]) => {
+      const el = document.getElementById(id); if(!el) return;
+      el.addEventListener('input', () => { activeAdj()[key] = Number(el.value) / scale; syncTransformUI(); renderAll(); });
+    });
+    const phReset = document.getElementById('tpl-photo-reset');
+    if(phReset) phReset.addEventListener('click', () => { const a = activeAdj(); a.zoom = 1; a.x = 0; a.y = 0; a.flipH = false; a.flipV = false; syncTransformUI(); renderAll(); });
+    const phFlipH = document.getElementById('tpl-photo-fliph');
+    if(phFlipH) phFlipH.addEventListener('change', () => { activeAdj().flipH = phFlipH.checked; syncTransformUI(); renderAll(); });
+    const phFlipV = document.getElementById('tpl-photo-flipv');
+    if(phFlipV) phFlipV.addEventListener('change', () => { activeAdj().flipV = phFlipV.checked; syncTransformUI(); renderAll(); });
+    syncTransformUI();
+
+    const tplCanvas = document.getElementById('tpl-canvas');
+    if(tplCanvas){
+      let drag = null;
+      function slotAt(e){
+        const t = tpl(); const rc = tplCanvas.getBoundingClientRect();
+        const x = (e.clientX - rc.left) * tplCanvas.width / rc.width;
+        const y = (e.clientY - rc.top) * tplCanvas.height / rc.height;
+        for(let i = t.slots - 1; i >= 0; i--){
+          const g = t.slotsGeom[i]; if(!g) continue;
+          const sx = g.nx * tplCanvas.width, sy = g.ny * tplCanvas.height, sw = g.nw * tplCanvas.width, sh = g.nh * tplCanvas.height;
+          if(x >= sx && x <= sx + sw && y >= sy && y <= sy + sh) return i;
+        }
+        return -1;
+      }
+      tplCanvas.addEventListener('pointerdown', e => {
+        if(e.button !== undefined && e.button !== 0) return;
+        const i = slotAt(e); if(i < 0) return;
+        if(state.activeSlot !== i) selectSlot(i);
+        setTplTab('style');
+        const a = activeAdj();
+        drag = { pointerId:e.pointerId, sx:e.clientX, sy:e.clientY, ox:a.x, oy:a.y, rect:tplCanvas.getBoundingClientRect() };
+        try{ tplCanvas.setPointerCapture(e.pointerId); }catch(err){}
+        e.preventDefault();
+      });
+      tplCanvas.addEventListener('pointermove', e => {
+        if(!drag || e.pointerId !== drag.pointerId) return;
+        const a = activeAdj();
+        const dx = (e.clientX - drag.sx) / drag.rect.width;
+        const dy = (e.clientY - drag.sy) / drag.rect.height;
+        a.x = Math.max(-0.5, Math.min(0.5, drag.ox + dx));
+        a.y = Math.max(-0.5, Math.min(0.5, drag.oy + dy));
+        syncTransformUI(); renderAll();
+      });
+      const endDrag = e => { if(drag && e.pointerId === drag.pointerId) drag = null; };
+      tplCanvas.addEventListener('pointerup', endDrag);
+      tplCanvas.addEventListener('pointercancel', endDrag);
+      tplCanvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        const i = slotAt(e); if(i >= 0 && i !== state.activeSlot) selectSlot(i);
+        if(state.activeSlot < 0) return;
+        const a = activeAdj();
+        const d = e.deltaY < 0 ? 0.05 : -0.05;
+        a.zoom = Math.max(1, Math.min(3, Math.round((a.zoom + d) * 100) / 100));
+        syncTransformUI(); renderAll();
+      }, { passive:false });
+      tplCanvas.addEventListener('dblclick', e => {
+        const i = slotAt(e); if(i >= 0 && i !== state.activeSlot) selectSlot(i);
+        const a = activeAdj(); a.zoom = 1; a.x = 0; a.y = 0; a.flipH = false; a.flipV = false;
+        syncTransformUI(); renderAll();
+      });
+    }
+
     $('#tpl-file').addEventListener('change', e => {
       const f = e.target.files && e.target.files[0];
       if(f) loadImageFile(f, pendingSlot);
@@ -437,7 +523,7 @@ window.TemplateTheme = (function(){
     });
 
     document.addEventListener('filmlab:language', () => {
-      buildGallery(); buildSlots(); buildTexts(); buildBg(); syncHalftoneUI(); renderAll();
+      buildGallery(); buildSlots(); buildTexts(); buildBg(); syncHalftoneUI(); syncTransformUI(); renderAll();
     });
   }
 

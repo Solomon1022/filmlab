@@ -54,13 +54,25 @@ window.TPL_ENGINE = (function(){
     ctx.globalAlpha = 1;
   }
 
-  function drawImageCover(ctx, img, x, y, w, h){
+  function drawImageCover(ctx, img, x, y, w, h, zoom, ox, oy, flipH, flipV){
     const iw = img.naturalWidth || img.width || 0;
     const ih = img.naturalHeight || img.height || 0;
     if(!iw || !ih) return;
-    const s = Math.max(w/iw, h/ih);
+    const z = (typeof zoom === 'number' && isFinite(zoom)) ? Math.max(1, Math.min(3, zoom)) : 1;
+    const s = Math.max(w/iw, h/ih) * z;
     const dw = iw*s, dh = ih*s;
-    ctx.drawImage(img, x + (w-dw)/2, y + (h-dh)/2, dw, dh);
+    const maxX = Math.max(0, (dw-w)/2), maxY = Math.max(0, (dh-h)/2);
+    const sx = Math.max(-maxX, Math.min(maxX, (ox || 0)*w));
+    const sy = Math.max(-maxY, Math.min(maxY, (oy || 0)*h));
+    if(flipH || flipV){
+      ctx.save();
+      ctx.translate(x + w/2 + sx, y + h/2 + sy);
+      ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+      ctx.drawImage(img, -dw/2, -dh/2, dw, dh);
+      ctx.restore();
+    } else {
+      ctx.drawImage(img, x + (w-dw)/2 + sx, y + (h-dh)/2 + sy, dw, dh);
+    }
   }
 
   /* ---- 背景（含上下硬切/左右双栏的固定纸区、窗格的格底） ---- */
@@ -213,8 +225,9 @@ window.TPL_ENGINE = (function(){
     let source = img;
     const ho = halftoneOpts(tpl, st, idx);
     if(ho.on) source = halftoneFor(img, ho);
+    const padj = (st.photoAdj && st.photoAdj[tpl.id] && st.photoAdj[tpl.id][idx]) || {};
     ctx.filter = slotFilter(st, tpl, idx);
-    drawImageCover(ctx, source, x+pad, y+pad, sw-2*pad, sh-2*pad);
+    drawImageCover(ctx, source, x+pad, y+pad, sw-2*pad, sh-2*pad, padj.zoom || 1, padj.x || 0, padj.y || 0, !!padj.flipH, !!padj.flipV);
     ctx.filter = 'none';
     ctx.restore();
   }
