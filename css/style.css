@@ -2738,3 +2738,8 @@ input:focus-visible,
 .topnav a.nav-btn{text-decoration:none;display:inline-flex;align-items:center}
 
 .export-act{cursor:pointer;font:inherit}.export-act:hover{border-color:var(--red);color:var(--red)}
+
+/* topnav full width: logo at the far left, controls at the right; no centered empty margins */
+@media (min-width:601px){
+  .tn-inner{max-width:none;width:100%;padding-left:24px;padding-right:24px}
+}
