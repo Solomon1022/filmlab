@@ -122,21 +122,27 @@ window.TPL_ENGINE = (function(){
     return (pre ? pre + ' ' : '') + grade;
   }
 
-  /* ---- 半色调波点（高密度圆点网屏，可调密度 / 大小 / 对比度 / 亮度 / 网角 / 形状） ---- */
-  const HT_DEFAULTS = { density:110, size:1, contrast:1.15, brightness:0, angle:45, shape:'circle' };
-  function halftoneOpts(st){
-    const h = (st && st.ht) || {};
+  /* ---- 半色调波点（每张照片独立设置：密度 / 大小 / 对比度 / 亮度 / 网角 / 形状 / 颜色 / 原色 / 反相） ---- */
+  const HT_DEFAULTS = { density:110, size:1, contrast:1.15, brightness:0, angle:45, shape:'circle', color:'#2b211b', colorMode:'mono', invert:false };
+  function halftoneOpts(tpl, st, idx){
+    const arr = st && st.htBy && st.htBy[tpl.id];
+    const h = (arr && arr[idx]) || {};
     const num = (v, d) => (v === undefined || v === null || !isFinite(+v)) ? d : +v;
+    const defOn = (tpl.halftone||[]).includes(idx);
     return {
+      on: h.on === undefined ? defOn : !!h.on,
       density: Math.max(20, Math.min(180, num(h.density, HT_DEFAULTS.density))),
       size: Math.max(0.35, Math.min(1.6, num(h.size, HT_DEFAULTS.size))),
       contrast: Math.max(0.5, Math.min(2.5, num(h.contrast, HT_DEFAULTS.contrast))),
       brightness: Math.max(-0.35, Math.min(0.35, num(h.brightness, HT_DEFAULTS.brightness))),
       angle: num(h.angle, HT_DEFAULTS.angle),
-      shape: h.shape === 'square' ? 'square' : 'circle'
+      shape: h.shape === 'square' ? 'square' : 'circle',
+      color: /^#[0-9a-f]{6}$/i.test(h.color || '') ? h.color : HT_DEFAULTS.color,
+      colorMode: h.colorMode === 'color' ? 'color' : 'mono',
+      invert: !!h.invert
     };
   }
-  function halftoneCanvas(img, ho, color){
+  function halftoneCanvas(img, ho){
     /* Use a 720px working image: 260px was far too coarse for real halftone dots. */
     const maxW = 720;
     const s = Math.min(1, maxW / img.naturalWidth);
@@ -144,12 +150,10 @@ window.TPL_ENGINE = (function(){
     const h = Math.max(8, Math.round(img.naturalHeight * s));
     const src = document.createElement('canvas'); src.width = w; src.height = h;
     const c1 = src.getContext('2d', { willReadFrequently:true });
-    c1.filter = 'grayscale(1)';
     c1.drawImage(img, 0, 0, w, h);
     const data = c1.getImageData(0, 0, w, h).data;
     const out = document.createElement('canvas'); out.width = w; out.height = h;
     const c2 = out.getContext('2d');
-    c2.fillStyle = color;
     const spacing = w / ho.density;
     const rad = ho.angle * Math.PI / 180, cs = Math.cos(rad), sn = Math.sin(rad);
     const rng = Math.ceil(Math.hypot(w, h) / 2 / spacing) + 2;
@@ -159,11 +163,15 @@ window.TPL_ENGINE = (function(){
         const u = gx*spacing, v = gy*spacing;
         const x = w/2 + u*cs - v*sn, y = h/2 + u*sn + v*cs;
         if(x < 0 || y < 0 || x >= w || y >= h) continue;
-        const lum = data[(((y|0) * w) + (x|0)) * 4] / 255;
+        const p = (((y|0) * w) + (x|0)) * 4;
+        const cr = data[p], cg = data[p+1], cb = data[p+2];
+        const lum = (0.2126*cr + 0.7152*cg + 0.0722*cb) / 255;
         let t = (0.5 - lum - ho.brightness) * ho.contrast + 0.5;
+        if(ho.invert) t = 1 - t;
         t = Math.max(0, Math.min(1, t));
         const r = spacing * 0.5 * Math.sqrt(t) * ho.size;
         if(r < 0.22) continue;
+        c2.fillStyle = ho.colorMode === 'color' ? 'rgb(' + cr + ',' + cg + ',' + cb + ')' : ho.color;
         if(ho.shape === 'square') c2.fillRect(u-r, v-r, r*2, r*2);
         else { c2.beginPath(); c2.arc(u, v, r, 0, Math.PI*2); c2.fill(); }
       }
@@ -172,21 +180,16 @@ window.TPL_ENGINE = (function(){
     return out;
   }
   let halftoneCache = {__n:0};
-  function halftoneFor(img, opts, color){
-    const k = img.src + '|' + [opts.density,opts.size,opts.contrast,opts.brightness,opts.angle,opts.shape].join('|') + '|' + color;
+  function halftoneFor(img, opts){
+    const k = img.src + '|' + [opts.density,opts.size,opts.contrast,opts.brightness,opts.angle,opts.shape,opts.color,opts.colorMode,opts.invert].join('|');
     if(halftoneCache[k]) return halftoneCache[k];
     if(halftoneCache.__n > 36){ halftoneCache = {__n:0}; }
-    const c = halftoneCanvas(img, opts, color);
+    const c = halftoneCanvas(img, opts);
     halftoneCache[k] = c; halftoneCache.__n++;
     return c;
   }
 
   /* ---- 槽位照片 ---- */
-  function halftoneOn(tpl, st, idx){
-    const ov = st && st.htSlots && st.htSlots[tpl.id];
-    if(ov && ov[idx] !== undefined) return !!ov[idx];
-    return (tpl.halftone||[]).includes(idx);
-  }
   function drawSlot(ctx, tpl, st, idx, w, h){
     const img = st.photos && st.photos[idx];
     const g = tpl.slotsGeom[idx];
@@ -208,9 +211,8 @@ window.TPL_ENGINE = (function(){
     ctx.clip();
 
     let source = img;
-    if(halftoneOn(tpl, st, idx)){
-      source = halftoneFor(img, halftoneOpts(st), '#2b211b');
-    }
+    const ho = halftoneOpts(tpl, st, idx);
+    if(ho.on) source = halftoneFor(img, ho);
     ctx.filter = slotFilter(st, tpl, idx);
     drawImageCover(ctx, source, x+pad, y+pad, sw-2*pad, sh-2*pad);
     ctx.filter = 'none';

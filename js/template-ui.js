@@ -2,6 +2,7 @@
 window.TemplateTheme = (function(){
   const $ = Util.$, $$ = Util.$$;
 
+  const HT_DEFAULTS = { on:true, density:110, size:1, contrast:1.15, brightness:0, angle:45, shape:'circle', color:'#2b211b', colorMode:'mono', invert:false };
   const state = {
     tplId: 'paper-collage',
     photos: {},      /* slotIdx -> Image */
@@ -11,8 +12,8 @@ window.TemplateTheme = (function(){
     aligns: {},      /* tplId -> {key: align} */
     bg: {},          /* tplId -> bgId */
     filters: {},     /* slotIdx -> filterId */
-    ht: { density:110, size:1, contrast:1.15, brightness:0, angle:45, shape:'circle' },
-    htSlots: {},     /* tplId -> { slotIdx: true/false } per-photo halftone override */
+    htBy: {},        /* tplId -> [ {on, density, ...} ] independent halftone setting per slot */
+    activeSlot: 0,   /* slot selected in the 照片 tab / 样式 tab */
     bgCustom: null,
     predicted: false,
     userPicked: false,
@@ -21,12 +22,86 @@ window.TemplateTheme = (function(){
   const tpl = () => TPL_ENGINE.tplById(state.tplId);
   let inited = false;
 
-  function t(key){ return I18N.t(key); }
+  /* ---------------- 内置例图（每个模板一套，像 Instagram 主题的 DEFAULT_FILE） ---------------- */
+  const sampleImgs = {};
+  let samplesLoading = null;
+  function loadSamples(){
+    if(samplesLoading) return samplesLoading;
+    const sets = window.TPL_SAMPLES || {};
+    const urls = [];
+    Object.keys(sets).forEach(k => (sets[k] || []).forEach(u => { if(urls.indexOf(u) < 0) urls.push(u); }));
+    samplesLoading = Promise.all(urls.map(u => new Promise(resolve => {
+      const im = new Image();
+      im.onload = () => { sampleImgs[u] = im; resolve(); };
+      im.onerror = () => { resolve(); };
+      im.src = u;
+    }))).then(() => {
+      buildSlots(); renderAll();
+    });
+    return samplesLoading;
+  }
+  function sampleImagesFor(t){
+    const arr = (window.TPL_SAMPLES && window.TPL_SAMPLES[t.id]) || [];
+    return arr.map(u => sampleImgs[u]).filter(Boolean);
+  }
+  function sampleNamesFor(t){
+    const arr = (window.TPL_SAMPLES && window.TPL_SAMPLES[t.id]) || [];
+    return arr.map(u => String(u).split('/').pop());
+  }
+  function renderStateFor(){
+    const t = tpl();
+    const ex = sampleImagesFor(t);
+    const pics = {};
+    for(let i=0;i<t.slots;i++){
+      if(state.photos[i]) pics[i] = state.photos[i];
+      else if(ex[i]) pics[i] = ex[i];
+    }
+    return Object.assign({}, state, { photos: pics });
+  }
+
+  function t(key, vars){ return I18N.t(key, vars); }
+
+  /* ---------------- 每张照片独立的波点设置 ---------------- */
+  function htList(t){
+    t = t || tpl();
+    if(!state.htBy[t.id]) state.htBy[t.id] = [];
+    const arr = state.htBy[t.id];
+    for(let i=0;i<t.slots;i++){
+      if(!arr[i]) arr[i] = Object.assign({}, HT_DEFAULTS, {on:(t.halftone||[]).includes(i)});
+    }
+    return arr;
+  }
+  function activeHt(){
+    const t = tpl(); const arr = htList(t);
+    if(state.activeSlot < 0 || state.activeSlot >= t.slots) state.activeSlot = 0;
+    return arr[state.activeSlot];
+  }
+  function selectSlot(i){
+    const t = tpl(); if(i < 0 || i >= t.slots) return;
+    state.activeSlot = i;
+    document.querySelectorAll('.tpl-slot').forEach((el,n) => el.classList.toggle('is-active', n === i));
+    syncActivePhotoUI(); syncHalftoneUI();
+  }
+  function syncActivePhotoUI(){
+    const t = tpl(); const arr = htList(t);
+    document.querySelectorAll('.tpl-slot').forEach((el,i) => el.classList.toggle('is-active', i === state.activeSlot));
+    const nm = document.getElementById('tpl-active-name');
+    if(nm) nm.textContent = I18N.lang === 'zh' ? ('第 ' + (state.activeSlot + 1) + ' 张 / 共 ' + t.slots + ' 张') : ('Photo ' + (state.activeSlot + 1) + ' / ' + t.slots);
+    const pills = document.getElementById('tpl-active-pills');
+    if(pills){
+      pills.innerHTML = '';
+      for(let i=0;i<t.slots;i++){
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'tpl-active-pill' + (i === state.activeSlot ? ' sel' : ''); b.dataset.slot = i; b.textContent = String(i + 1); b.setAttribute('aria-label', (I18N.lang === 'zh' ? '调整第 ' : 'Edit photo ') + (i + 1) + (I18N.lang === 'zh' ? ' 张照片' : ''));
+        b.addEventListener('click', () => selectSlot(i));
+        pills.appendChild(b);
+      }
+    }
+  }
 
   /* ---------------- 渲染 ---------------- */
   function renderAll(){
     const canvas = $('#tpl-canvas');
-    TPL_ENGINE.render(canvas, state);
+    TPL_ENGINE.render(canvas, renderStateFor());
     const t = tpl();
     const el = $('#tpl-dim');
     if(el) el.textContent = t.ratio[0] + ':' + t.ratio[1] + ' · ' + canvas.width + ' × ' + canvas.height;
@@ -36,7 +111,11 @@ window.TemplateTheme = (function(){
   function photoNamesText(){
     const el = $('#tpl-photo-name'); if(!el) return;
     const used = Object.keys(state.photos).filter(k => state.photos[k]);
-    if(!used.length){ el.textContent = ''; return; }
+    if(!used.length){
+      const names = sampleNamesFor(tpl());
+      el.textContent = names.length ? t('igExamplePhoto', { file: names[0] + (names.length > 1 ? ' +' + (names.length - 1) : '') }) : '';
+      return;
+    }
     if(used.length === 1){ el.textContent = state.names[used[0]] || ''; return; }
     el.textContent = (I18N.lang === 'zh' ? used.length + ' 张照片' : used.length + ' photos') + (state.names[used[0]] ? ' · ' + state.names[used[0]] : '');
   }
@@ -68,7 +147,10 @@ window.TemplateTheme = (function(){
       chip.addEventListener('click', () => {
         state.tplId = chip.dataset.id;
         state.userPicked = true;
+        state.activeSlot = 0;
         buildSlots(); buildTexts(); buildBg();
+        syncHalftoneUI();
+        say('');
         renderAll();
       });
     });
@@ -78,17 +160,22 @@ window.TemplateTheme = (function(){
   function buildSlots(){
     const box = $('#tpl-slots'); if(!box) return;
     const tp = tpl();
+    const htArr = htList(tp);
     const list = TPL_DATA.filterList();
+    const exImgs = sampleImagesFor(tp);
     box.innerHTML = '';
     for(let i=0;i<tp.slots;i++){
       const item = document.createElement('div');
-      item.className = 'tpl-slot';
-      const img = state.photos[i];
-      const ov = state.htSlots && state.htSlots[tp.id];
-      const dotOn = ov && ov[i] !== undefined ? !!ov[i] : (tp.halftone||[]).includes(i);
+      const own = state.photos[i];
+      const img = own || exImgs[i];
+      const isExample = !own && !!img;
+      item.className = 'tpl-slot' + (i === state.activeSlot ? ' is-active' : '') + (isExample ? ' is-example' : '');
+      item.dataset.slot = i;
+      const dotOn = htArr[i].on;
       item.innerHTML =
         '<div class="tpl-slot-thumb" data-slot="' + i + '">' +
           (img ? '<img alt="" src="' + img.src + '">' : '<span class="tpl-slot-empty">' + (I18N.lang==='zh'?'空':'EMPTY') + '</span>') +
+          (isExample ? '<span class="tpl-slot-ex">' + (I18N.lang==='zh'?'示例':'demo') + '</span>' : '') +
         '</div>' +
         '<div class="tpl-slot-ops">' +
           '<button type="button" class="ig-btn tpl-slot-pick" data-slot="' + i + '">' + t('selectImage') + '</button>' +
@@ -98,10 +185,17 @@ window.TemplateTheme = (function(){
           '<label class="tpl-slot-dot"><input type="checkbox" class="tpl-slot-dot-cb" data-slot="' + i + '"' + (dotOn ? ' checked' : '') + '><span>' + (I18N.lang === 'zh' ? '波点' : 'Halftone') + '</span></label>' +
         '</div>';
       box.appendChild(item);
-      const del = document.createElement('button');
-      del.type = 'button'; del.className = 'tpl-slot-del'; del.dataset.slot = i;
-      del.textContent = '×'; del.title = t('removeImageBtn');
-      item.querySelector('.tpl-slot-thumb').appendChild(del);
+      if(own){
+        const del = document.createElement('button');
+        del.type = 'button'; del.className = 'tpl-slot-del'; del.dataset.slot = i;
+        del.textContent = '×'; del.title = t('removeImageBtn');
+        item.querySelector('.tpl-slot-thumb').appendChild(del);
+      }
+      item.addEventListener('click', e => {
+        if(e.target.closest('.tpl-slot-del')) return;
+        if(state.activeSlot !== i) selectSlot(i);
+        if(!e.target.closest('button,select,input,label')) setTplTab('style');
+      });
     }
     box.querySelectorAll('.tpl-slot-pick').forEach(b => b.addEventListener('click', () => pickPhoto(parseInt(b.dataset.slot, 10))));
     box.querySelectorAll('.tpl-slot-del').forEach(b => b.addEventListener('click', () => {
@@ -115,11 +209,12 @@ window.TemplateTheme = (function(){
     }));
     box.querySelectorAll('.tpl-slot-dot-cb').forEach(cb => cb.addEventListener('change', () => {
       const si = parseInt(cb.dataset.slot, 10);
-      (state.htSlots[tp.id] = state.htSlots[tp.id] || {})[si] = cb.checked;
-      renderAll();
+      htArr[si].on = cb.checked;
+      syncHalftoneUI(); renderAll();
     }));
     const prog = document.getElementById('tpl-photo-progress');
-    if(prog) prog.textContent = Object.keys(state.photos).filter(k => state.photos[k]).length + '/' + tp.slots;
+    if(prog){ const ownCount = Object.keys(state.photos).filter(k => state.photos[k]).length; prog.textContent = ownCount ? (ownCount + '/' + tp.slots) : (exImgs.length ? (I18N.lang === 'zh' ? '示例' : 'demo') : ''); }
+    syncActivePhotoUI();
   }
 
   let pendingSlot = 0;
@@ -146,7 +241,8 @@ window.TemplateTheme = (function(){
         state.tplId = best;
         say(I18N.lang === 'zh' ? '已按照片自动推荐「' + tpl().name.zh + '」，可随时切换' : 'Auto-picked “' + tpl().name.en + '” — switch anytime');
       }
-      buildSlots(); buildTexts(); buildBg(); buildGallery(); renderAll();
+      state.activeSlot = Math.min(slotIdx, tpl().slots - 1);
+      buildSlots(); buildTexts(); buildBg(); buildGallery(); syncHalftoneUI(); renderAll();
     };
     img.onerror = () => { Util.toast('load failed'); };
     img.src = url;
@@ -233,7 +329,8 @@ window.TemplateTheme = (function(){
 
   /* ---------------- 波点半调参数 ---------------- */
   function syncHalftoneUI(){
-    const h = state.ht;
+    const h = activeHt();
+    if(!h) return;
     const vals = [
       ['tpl-pitch', Math.round(h.density)], ['tpl-dot-size', Math.round(h.size*100)],
       ['tpl-dot-contrast', Math.round(h.contrast*100)],
@@ -246,10 +343,17 @@ window.TemplateTheme = (function(){
       'tpl-dot-size-val': Math.round(h.size*100)+'%',
       'tpl-dot-contrast-val': Math.round(h.contrast*100)+'%',
       'tpl-dot-brightness-val': (h.brightness > 0 ? '+' : '') + Math.round(h.brightness*100) + '%',
-      'tpl-dot-angle-val': Math.round(h.angle)+'°'
+      'tpl-dot-angle-val': Math.round(h.angle)+'°',
+      'tpl-dot-color-val': h.color || '#2b211b'
     };
     Object.keys(outs).forEach(id => { const el = document.getElementById(id); if(el) el.textContent = outs[id]; });
     const sh = document.getElementById('tpl-dot-shape'); if(sh) sh.value = h.shape;
+    const col = document.getElementById('tpl-dot-color'); if(col){ col.value = h.color || '#2b211b'; col.disabled = h.colorMode === 'color'; }
+    const cm = document.getElementById('tpl-dot-colormode'); if(cm) cm.value = h.colorMode || 'mono';
+    const inv = document.getElementById('tpl-dot-invert'); if(inv) inv.checked = !!h.invert;
+    const on = document.getElementById('tpl-halftone-on'); if(on) on.checked = !!h.on;
+    const list = htList(tpl());
+    document.querySelectorAll('.tpl-slot-dot-cb').forEach(cb => { const i = parseInt(cb.dataset.slot,10); if(list[i]) cb.checked = !!list[i].on; });
   }
 
   function setTplTab(name){
@@ -268,7 +372,7 @@ window.TemplateTheme = (function(){
   function reset(){
     state.photos = {}; state.texts = {}; state.fonts = {}; state.aligns = {}; state.bg = {};
     state.filters = {}; state.bgCustom = null; state.predicted = false; state.userPicked = false; state.tplId = 'paper-collage';
-    state.names = {}; state.htSlots = {}; state.ht = { density:110, size:1, contrast:1.15, brightness:0, angle:45, shape:'circle' };
+    state.names = {}; state.htBy = {}; state.activeSlot = 0;
     buildSlots(); buildTexts(); buildBg(); buildGallery(); syncHalftoneUI(); renderAll();
   }
 
@@ -290,13 +394,21 @@ window.TemplateTheme = (function(){
     });
     $('#tpl-reset').addEventListener('click', reset);
 
-    // 2026-12-24: proper halftone controls (density is now number of dot columns, default is fine-screen).
+    // 2026-12-24: per-photo halftone controls (state.htBy[tplId][slot]).
     [['tpl-pitch','density',1],['tpl-dot-size','size',100],['tpl-dot-contrast','contrast',100],['tpl-dot-brightness','brightness',100],['tpl-dot-angle','angle',1]].forEach(([id,key,scale]) => {
       const el = document.getElementById(id); if(!el) return;
-      el.addEventListener('input', () => { state.ht[key] = Number(el.value) / scale; syncHalftoneUI(); renderAll(); });
+      el.addEventListener('input', () => { activeHt()[key] = Number(el.value) / scale; syncHalftoneUI(); renderAll(); });
     });
     const htShape = document.getElementById('tpl-dot-shape');
-    if(htShape){ htShape.addEventListener('change', () => { state.ht.shape = htShape.value; renderAll(); }); }
+    if(htShape){ htShape.addEventListener('change', () => { activeHt().shape = htShape.value; syncHalftoneUI(); renderAll(); }); }
+    const htColor = document.getElementById('tpl-dot-color');
+    if(htColor){ htColor.addEventListener('input', () => { activeHt().color = htColor.value; syncHalftoneUI(); renderAll(); }); }
+    const htColorMode = document.getElementById('tpl-dot-colormode');
+    if(htColorMode){ htColorMode.addEventListener('change', () => { activeHt().colorMode = htColorMode.value; syncHalftoneUI(); renderAll(); }); }
+    const htInvert = document.getElementById('tpl-dot-invert');
+    if(htInvert){ htInvert.addEventListener('change', () => { activeHt().invert = htInvert.checked; syncHalftoneUI(); renderAll(); }); }
+    const htOn = document.getElementById('tpl-halftone-on');
+    if(htOn){ htOn.addEventListener('change', () => { activeHt().on = htOn.checked; syncHalftoneUI(); renderAll(); }); }
     syncHalftoneUI();
 
     $('#tpl-file').addEventListener('change', e => {
@@ -325,13 +437,14 @@ window.TemplateTheme = (function(){
     });
 
     document.addEventListener('filmlab:language', () => {
-      buildGallery(); buildSlots(); buildTexts(); buildBg(); renderAll();
+      buildGallery(); buildSlots(); buildTexts(); buildBg(); syncHalftoneUI(); renderAll();
     });
   }
 
   function begin(){
     bind();
     renderAll();
+    loadSamples();
   }
 
   /* 照片库/归档选择器把图送进来时用 */

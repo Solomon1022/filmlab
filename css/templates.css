@@ -94,3 +94,29 @@
   #view-editor[data-edtheme="template"] .tpl-embed .ig-control-panel{order:4;position:static}
   #view-editor[data-edtheme="template"] .tpl-embed .igtheme-layout:has(.ig-control-panel input:focus) .ig-preview-wrap{position:static}
 }
+
+/* 2026-12-24 · per-photo halftone selection + color controls */
+.tpl-target{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:linear-gradient(180deg,rgba(255,252,246,.8),rgba(244,240,231,.5))}
+.tpl-target-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tpl-target-kicker{font:600 9px var(--mono);letter-spacing:.12em;color:var(--red)}
+#tpl-active-name{font-family:var(--serif);font-weight:600;font-size:15px;line-height:1.3;color:var(--ink)}
+.tpl-target-pills{display:flex;gap:5px;flex:none}
+.tpl-active-pill{width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink-soft);font:600 11px var(--mono);cursor:pointer}
+.tpl-active-pill:hover{border-color:var(--ink);color:var(--ink)}
+.tpl-active-pill.sel{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.tpl-dot-online{display:flex;align-items:center;gap:8px;margin:0 0 7px;font:600 12px "Noto Sans SC",system-ui,sans-serif;line-height:1.4;color:var(--ink);cursor:pointer}
+.tpl-dot-online input{width:16px;height:16px;margin:0;accent-color:var(--red);flex:none}
+.tpl-dot-hint{margin:0 0 14px;color:var(--ink-soft);font-size:10px;line-height:1.55}
+.tpl-slot{cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s}
+.tpl-slot:hover{border-color:var(--line-strong)}
+.tpl-slot.is-active{border-color:var(--red);box-shadow:0 0 0 2px rgba(168,68,47,.14);background:var(--card)}
+.tpl-slot.is-active .tpl-slot-thumb{outline:2px solid var(--red);outline-offset:-2px}
+.tpl-slot .tpl-slot-pick,.tpl-slot .tpl-slot-filter,.tpl-slot .tpl-slot-dot{cursor:pointer}
+.tpl-row input[type=color]{width:44px;height:30px;padding:2px;border:1px solid var(--line);border-radius:5px;background:var(--card);cursor:pointer}
+.tpl-row input[type=color]:disabled{opacity:.35;cursor:not-allowed}
+.tpl-row-check{align-items:center}
+.tpl-check{display:flex;align-items:center;gap:8px;font:600 11px "Noto Sans SC",system-ui,sans-serif;color:var(--ink-soft);cursor:pointer}
+.tpl-check input{width:15px;height:15px;margin:0;accent-color:var(--red)}
+
+.tpl-slot-ex{position:absolute;left:4px;top:4px;pointer-events:none;border-radius:999px;background:rgba(20,16,12,.68);color:#fff8ed;font:600 8px var(--mono);letter-spacing:.05em;padding:2px 6px;line-height:1.4}
+.tpl-sample-hint{margin:-4px 0 12px;color:var(--ink-soft);font-size:10px;line-height:1.55}
