@@ -119,6 +119,8 @@ window.TemplateTheme = (function(){
     document.querySelectorAll('.tpl-slot').forEach((el,i) => el.classList.toggle('is-active', i === state.activeSlot));
     const nm = document.getElementById('tpl-active-name');
     if(nm) nm.textContent = I18N.lang === 'zh' ? ('第 ' + (state.activeSlot + 1) + ' 张 / 共 ' + t.slots + ' 张') : ('Photo ' + (state.activeSlot + 1) + ' / ' + t.slots);
+    const pt = document.getElementById('tpl-photo-target');
+    if(pt){ pt.textContent = I18N.lang === 'zh' ? ('当前选择：第 ' + (state.activeSlot + 1) + ' 张') : ('Selected: photo ' + (state.activeSlot + 1)); pt.title = I18N.lang === 'zh' ? '选择图片 / 从照片库选择 / 从本地图库选择，都会替换这一张' : 'Choose image, archive pick or local-library pick will replace this photo'; }
     const pills = document.getElementById('tpl-active-pills');
     if(pills){
       pills.innerHTML = '';
@@ -226,7 +228,6 @@ window.TemplateTheme = (function(){
       item.addEventListener('click', e => {
         if(e.target.closest('.tpl-slot-del')) return;
         if(state.activeSlot !== i) selectSlot(i);
-        if(!e.target.closest('button,select,input,label')) setTplTab('style');
       });
     }
     box.querySelectorAll('.tpl-slot-pick').forEach(b => b.addEventListener('click', () => pickPhoto(parseInt(b.dataset.slot, 10))));
@@ -408,6 +409,63 @@ window.TemplateTheme = (function(){
     buildSlots(); buildTexts(); buildBg(); buildGallery(); syncHalftoneUI(); syncTransformUI(); renderAll();
   }
 
+  /* ---------------- 可拖动三栏宽度（像 DSH 里的分栏线） ---------------- */
+  function initLayoutResizers(){
+    const layout = document.getElementById('tplLayout'); if(!layout) return;
+    const rail = layout.querySelector('.tpl-rail'), ctrl = layout.querySelector('.tpl-controls'); if(!rail || !ctrl) return;
+    const KEY = 'filmlab-tpl-layout-v1';
+    const MINL = 160, MAXL = 300, MINR = 300, MAXR = 520, MINC = 360, DEFL = 220, DEFR = 382;
+    let wantL = DEFL, wantR = DEFR, showL = DEFL, showR = DEFR;
+    function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+    function renderWidths(){
+      const total = layout.clientWidth || layout.getBoundingClientRect().width || 0;
+      let left = clamp(wantL, MINL, MAXL), right = clamp(wantR, MINR, MAXR);
+      if(total > 0){
+        let over = left + right + MINC - total;
+        if(over > 0){ const dr = Math.min(over, right - MINR); right -= dr; over -= dr; left -= Math.min(over, left - MINL); }
+      }
+      showL = left; showR = right;
+      layout.style.setProperty('--tpl-left-w', left + 'px');
+      layout.style.setProperty('--tpl-right-w', right + 'px');
+    }
+    function persist(){ try{ localStorage.setItem(KEY, JSON.stringify({ left:wantL, right:wantR })); }catch(err){} }
+    function setWidths(l, r, save){
+      wantL = clamp(l, MINL, MAXL); wantR = clamp(r, MINR, MAXR);
+      renderWidths();
+      if(save) persist();
+    }
+    try{ const saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if(saved && isFinite(saved.left) && isFinite(saved.right)){ wantL = saved.left; wantR = saved.right; } }catch(err){}
+    renderWidths();
+    (layout.querySelectorAll('.tpl-resizer') || []).forEach(el => {
+      let drag = null;
+      el.addEventListener('pointerdown', e => {
+        if(e.button !== undefined && e.button !== 0) return;
+        drag = { side:el.dataset.tplResize, pointerId:e.pointerId, sx:e.clientX, l:showL, r:showR };
+        el.classList.add('dragging');
+        try{ el.setPointerCapture(e.pointerId); }catch(err){}
+        e.preventDefault();
+      });
+      el.addEventListener('pointermove', e => {
+        if(!drag || e.pointerId !== drag.pointerId) return;
+        const d = e.clientX - drag.sx;
+        if(drag.side === 'left') setWidths(drag.l + d, drag.r, false);
+        else setWidths(drag.l, drag.r - d, false);
+      });
+      const end = e => { if(drag && e.pointerId === drag.pointerId){ drag = null; el.classList.remove('dragging'); persist(); } };
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
+      el.addEventListener('dblclick', () => setWidths(DEFL, DEFR, true));
+      el.addEventListener('keydown', e => {
+        if(e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        const d = e.key === 'ArrowLeft' ? -12 : 12;
+        if(el.dataset.tplResize === 'left') setWidths(showL + d, showR, true);
+        else setWidths(showL, showR - d, true);
+      });
+    });
+    window.addEventListener('resize', renderWidths);
+  }
+
   /* ---------------- 事件绑定 ---------------- */
   function bind(){
     if(inited) return;
@@ -415,6 +473,7 @@ window.TemplateTheme = (function(){
     buildGallery(); buildSlots(); buildTexts(); buildBg();
     document.querySelectorAll('.tpl-ctab').forEach(b => b.addEventListener('click', () => setTplTab(b.dataset.tpltab)));
     setTplTab('photos');
+    initLayoutResizers();
 
     $('#tpl-export').addEventListener('click', () => {
       TPL_ENGINE.exportPNG($('#tpl-canvas'), state).then(() => Util.toast(t('exported')));
@@ -425,6 +484,13 @@ window.TemplateTheme = (function(){
       Util.toast(I18N.lang === 'zh' ? '已存入本地图库' : 'Saved to local library');
     });
     $('#tpl-reset').addEventListener('click', reset);
+
+    const localLibPick = document.getElementById('tpl-library-pick');
+    if(localLibPick) localLibPick.addEventListener('click', () => {
+      if(!window.Library || !Library.openPicker) return;
+      const slot = state.activeSlot;
+      Library.openPicker(file => { loadImageFile(file, slot); });
+    });
 
     // 2026-12-24: per-photo halftone controls (state.htBy[tplId][slot]).
     [['tpl-pitch','density',1],['tpl-dot-size','size',100],['tpl-dot-contrast','contrast',100],['tpl-dot-brightness','brightness',100],['tpl-dot-angle','angle',1]].forEach(([id,key,scale]) => {
@@ -476,7 +542,6 @@ window.TemplateTheme = (function(){
         if(e.button !== undefined && e.button !== 0) return;
         const i = slotAt(e); if(i < 0) return;
         if(state.activeSlot !== i) selectSlot(i);
-        setTplTab('style');
         const a = activeAdj();
         drag = { pointerId:e.pointerId, sx:e.clientX, sy:e.clientY, ox:a.x, oy:a.y, rect:tplCanvas.getBoundingClientRect() };
         try{ tplCanvas.setPointerCapture(e.pointerId); }catch(err){}
@@ -548,7 +613,10 @@ window.TemplateTheme = (function(){
 
   /* 照片库/归档选择器把图送进来时用 */
   function addPhoto(file){
-    loadImageFile(file, firstEmptySlot());
+    const t = tpl();
+    let slot = state.activeSlot;
+    if(!(slot >= 0 && slot < t.slots)) slot = 0;
+    loadImageFile(file, slot);
   }
 
   return { begin, addPhoto, renderAll };

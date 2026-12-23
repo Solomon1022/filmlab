@@ -6,6 +6,7 @@ window.Library = (function(){
   let dbPromise = null;
   let records = [];
   let objectUrls = [];
+  let picker = null;
 
   function t(key, vars){ return I18N.t(key, vars); }
 
@@ -141,6 +142,7 @@ window.Library = (function(){
           </div>
         </div>
         <div class="library-card-actions">
+          ${picker ? `<button type="button" class="btn btn-sm btn-primary" data-action="lib-pick" data-id="${record.id}">${t('libraryPickTemplate')}</button>` : ''}
           <button type="button" class="btn btn-sm" data-action="lib-edit" data-id="${record.id}">${t('libraryEdit')}</button>
           <button type="button" class="btn btn-sm btn-ghost" data-action="lib-booth" data-id="${record.id}">${t('libraryBooth')}</button>
           <button type="button" class="btn btn-sm library-delete" data-action="lib-delete" data-id="${record.id}" aria-label="${t('libraryDelete')} ${Util.esc(record.name)}">
@@ -250,16 +252,39 @@ window.Library = (function(){
     }, type || 'image/png', quality));
   }
 
-  function open(){
+  function openDialog(){
     const dialog = $('#library-dialog');
     if(!dialog) return;
+    const note = document.getElementById('library-pick-note'); if(note) note.hidden = !picker;
     refresh();
     if(!dialog.open) dialog.showModal();
+  }
+
+  function open(){
+    picker = null;
+    openDialog();
+  }
+
+  /* 模板页“从本地图库选择”：按选中槽位回调 File */
+  function openPicker(callback){
+    picker = typeof callback === 'function' ? callback : null;
+    openDialog();
+  }
+
+  async function pickRecord(id){
+    const record = await getRecord(id);
+    if(!record || !picker) return;
+    const cb = picker;
+    const file = fileFromRecord(record);
+    picker = null;
+    close(false);
+    try{ await cb(file); }catch(error){ console.error(error); }
   }
 
   function close(resumeCamera = true){
     const dialog = $('#library-dialog');
     if(dialog && dialog.open) dialog.close();
+    picker = null;
     if(resumeCamera && window.Booth) Booth.resumeCamera();
   }
 
@@ -269,6 +294,8 @@ window.Library = (function(){
       close();
     } else if(action === 'lib-open'){
       open();
+    } else if(action === 'lib-pick'){
+      pickRecord(id);
     } else if(action === 'lib-edit'){
       editRecord(id);
     } else if(action === 'lib-booth'){
@@ -306,5 +333,5 @@ window.Library = (function(){
     refresh();
   }
 
-  return { init, open, close, onAction, refresh, addBlob, saveCanvas };
+  return { init, open, openPicker, close, onAction, refresh, addBlob, saveCanvas };
 })();
