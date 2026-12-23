@@ -1,1 +1,59 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>关于 FILMLAB</title><style>body{max-width:760px;margin:0 auto;padding:28px 20px 60px;font:16px/1.8 system-ui,'Noto Sans SC',sans-serif;background:#F4F0E7;color:#211C18} a{color:#843222}h1{font-size:30px}h2{margin-top:30px}button{padding:8px 12px;border:1px solid #211C18;border-radius:6px;background:transparent;cursor:pointer} code{background:#ece7dc;padding:1px 4px;border-radius:3px}</style></head><body><p><a href="./index.html">← 回到 FILMLAB</a></p><h1>关于 FILMLAB</h1><p>FILMLAB · Film &amp; Photo Studio：复古胶片与 Instagram 两套图片编辑主题、照片条工作台和浏览器本地图库。图片处理全部在本机完成。</p><h2>隐私</h2><p>FILMLAB 不上传你的照片。编辑器、照片条、本地图库和设置都存在当前浏览器里；清除站点数据会删除本地图库与草稿。</p><h2>安装</h2><p><button id="pwa-install" hidden>安装 FILMLAB 到设备</button> 可在浏览器支持时安装并离线使用。</p><h2>本地数据</h2><p>本地图库保存在 IndexedDB（<code>filmlab-local-library</code>），语言/导出设置等保存在 localStorage。</p><p><button id="clearLocal">清空本机 FILMLAB 数据</button></p><h2>更新日志</h2><ul><li>2026-12-23 — 默认中文，English (Beta)；照片条预览适应窗口；导出 PNG/JPG/WebP；图片编辑器撤销重做；保存成品到本地图库；按需加载示例贴纸与 Instagram 素材。</li></ul><script>document.getElementById('clearLocal').onclick=async()=>{if(!confirm('确定清空本机 FILMLAB 的图库、设置和缓存？'))return;try{localStorage.clear();if(window.indexedDB&&indexedDB.deleteDatabase)indexedDB.deleteDatabase('filmlab-local-library');if(window.caches)caches.keys().then(k=>k.forEach(x=>caches.delete(x)));if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>x.unregister()));}catch(e){}location.reload();};</script><script src="js/pwa.js" defer></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>关于 FILMLAB</title>
+<style>
+body{max-width:760px;margin:0 auto;padding:28px 20px 60px;font:16px/1.8 system-ui,'Noto Sans SC',sans-serif;background:#F4F0E7;color:#211C18}
+a{color:#843222}
+h1{font-size:30px}
+h2{margin-top:30px}
+button{padding:8px 12px;border:1px solid #211C18;border-radius:6px;background:transparent;cursor:pointer}
+code{background:#ece7dc;padding:1px 4px;border-radius:3px}
+.about-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.about-lang{font:inherit;font-size:14px}
+</style>
+</head>
+<body>
+<div class="about-top">
+  <p><a href="./index.html" data-i18n="aboutBack">← 回到 FILMLAB</a></p>
+  <button type="button" class="about-lang" id="aboutLang" data-lang-button data-lang-label>English</button>
+</div>
+<h1 data-i18n="aboutTitle">关于 FILMLAB</h1>
+<p data-i18n="aboutIntro">FILMLAB · Film &amp; Photo Studio：复古胶片与 Instagram 两套图片编辑主题、照片条工作台和浏览器本地图库。图片处理全部在本机完成。</p>
+<h2 data-i18n="aboutPrivacyTitle">隐私</h2>
+<p data-i18n="aboutPrivacyText">FILMLAB 不上传你的照片。编辑器、照片条、本地图库和设置都存在当前浏览器里；清除站点数据会删除本地图库与草稿。</p>
+<h2 data-i18n="aboutInstallTitle">安装</h2>
+<p><button id="pwa-install" hidden data-i18n="aboutInstallButton">安装 FILMLAB 到设备</button> <span data-i18n="aboutInstallNote">可在浏览器支持时安装并离线使用。</span></p>
+<h2 data-i18n="aboutLocalTitle">本地数据</h2>
+<p data-i18n-html="aboutLocalHtml">本地图库保存在 IndexedDB（<code>filmlab-local-library</code>），语言/导出设置等保存在 localStorage。</p>
+<p><button id="clearLocal" data-i18n="aboutClearButton">清空本机 FILMLAB 数据</button></p>
+<h2 data-i18n="aboutChangelogTitle">更新日志</h2>
+<ul>
+  <li data-i18n-html="aboutChangelogHtml">2026-12-23 — 默认中文，English (Beta)；照片条预览适应窗口；导出 PNG/JPG/WebP；图片编辑器撤销重做；保存成品到本地图库；按需加载示例贴纸与 Instagram 素材。</li>
+</ul>
+<script src="js/i18n.js?v=5"></script>
+<script>
+(function(){
+  function localize(){ I18N.apply(); document.title = I18N.t('aboutTitle'); }
+  localize();
+  document.addEventListener('filmlab:language', localize);
+  document.getElementById('aboutLang').addEventListener('click', function(){
+    I18N.set(I18N.lang === 'zh' ? 'en' : 'zh');
+  });
+  document.getElementById('clearLocal').onclick = async function(){
+    if(!confirm(I18N.t('aboutClearConfirm'))) return;
+    try{
+      localStorage.clear();
+      if(window.indexedDB && indexedDB.deleteDatabase) indexedDB.deleteDatabase('filmlab-local-library');
+      if(window.caches) caches.keys().then(k => k.forEach(x => caches.delete(x)));
+      if(navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(r => r.forEach(x => x.unregister()));
+    }catch(e){}
+    location.reload();
+  };
+})();
+</script>
+<script src="js/pwa.js" defer></script>
+</body>
+</html>

@@ -103,11 +103,19 @@ window.Editor = (function(){
 
   /* 2026-12-23: editor draft autosave in IndexedDB (restore after reload) */
   const DRAFT_DB='filmlab-editor-drafts-v2', DRAFT_STORE='draft', DRAFT_KEY='editor';
-  let draftTimer=0, restoringDraft=false;
+  let draftTimer=0, restoringDraft=false, draftSavedAt=0;
+  function updateDraftButton(){
+    const b=$('#ed-resume-draft'); if(!b) return;
+    if(!draftSavedAt){ b.hidden=true; return; }
+    b.hidden=false;
+    let time='';
+    try{ time=new Date(draftSavedAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); }catch(e){}
+    b.textContent=t('resumeDraftTime', { time });
+  }
   function draftDB(){ return new Promise((resolve,reject)=>{ const r=indexedDB.open(DRAFT_DB,1); r.onupgradeneeded=()=>{ if(!r.result.objectStoreNames.contains(DRAFT_STORE)) r.result.createObjectStore(DRAFT_STORE); }; r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error); }); }
   function readDraft(){ return draftDB().then(db=>new Promise((res,rej)=>{ const req=db.transaction(DRAFT_STORE,'readonly').objectStore(DRAFT_STORE).get(DRAFT_KEY); req.onsuccess=()=>res(req.result||null); req.onerror=()=>rej(req.error); })).catch(()=>null); }
   function putDraft(rec){ return draftDB().then(db=>new Promise((res,rej)=>{ const tx=db.transaction(DRAFT_STORE,'readwrite'); tx.objectStore(DRAFT_STORE).put(rec,DRAFT_KEY); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); })); }
-  function clearDraft(){ if(draftTimer){ clearTimeout(draftTimer); draftTimer=0; } draftDB().then(db=>{ const tx=db.transaction(DRAFT_STORE,'readwrite'); tx.objectStore(DRAFT_STORE).delete(DRAFT_KEY); }).catch(()=>{}); const b=$('#ed-resume-draft'); if(b) b.hidden=true; }
+  function clearDraft(){ if(draftTimer){ clearTimeout(draftTimer); draftTimer=0; } draftDB().then(db=>{ const tx=db.transaction(DRAFT_STORE,'readwrite'); tx.objectStore(DRAFT_STORE).delete(DRAFT_KEY); }).catch(()=>{}); draftSavedAt=0; const b=$('#ed-resume-draft'); if(b) b.hidden=true; }
   function draftImage(img){
     const s=document.createElement('canvas'); const max=1600; const sc=Math.min(1, max/Math.max(img.width||1,img.height||1));
     s.width=Math.max(2,Math.round(img.width*sc)); s.height=Math.max(2,Math.round(img.height*sc));
@@ -118,7 +126,8 @@ window.Editor = (function(){
     if(!state.img || restoringDraft) return;
     try{
       await putDraft({ state: JSON.parse(snapState()), img: draftImage(state.img), savedAt: Date.now() });
-      const b=$('#ed-resume-draft'); if(b && state.img) b.hidden=false;
+      draftSavedAt=Date.now();
+      if(state.img) updateDraftButton();
     }catch(err){}
   }
   function queueDraft(){
@@ -136,7 +145,7 @@ window.Editor = (function(){
       if(!state.imgName) state.imgName='draft';
       renderAll(); schedule(); resetHistory(); updateInfo(); updateHistoryButtons();
       $('#ed-drop').style.display='none';
-      Util.toast('已恢复上次编辑');
+      Util.toast(t('toastDraftRestored'));
     }catch(err){ Util.toast(t('toastImageFail')); }
     finally{ restoringDraft=false; }
   }
@@ -886,16 +895,16 @@ window.Editor = (function(){
   function renderStack(){
     const box = $('#ed-stack');
     const af = activeFilter();
-    const addBtn = '<button type="button" class="btn btn-sm btn-ghost ed-stack-add" data-action="ed-add-filter-layer">＋ 叠加一层</button>';
+    const addBtn = '<button type="button" class="btn btn-sm btn-ghost ed-stack-add" data-action="ed-add-filter-layer">' + t('stackAddLayer') + '</button>';
     if(!state.filters.length){
-      box.innerHTML = '<div class="ed-stack-empty">点下方一个滤镜开始试色；需要叠多层时，再点「＋ 叠加一层」。</div>' + addBtn;
+      box.innerHTML = '<div class="ed-stack-empty">' + t('editorStackEmpty') + '</div>' + addBtn;
       return;
     }
     box.innerHTML = state.filters.map((fl, i) => {
       const f = fl.id ? filterPreset(fl.id) : null;
-      const name = f ? I18N.filterName(f.id, f.name) : '选择滤镜…';
+      const name = f ? I18N.filterName(f.id, f.name) : t('chooseFilter');
       const on = !!af && af.uid === fl.uid;
-      return `<div class="ed-stack-item${on ? ' is-active' : ''}" data-action="ed-stack-select" data-uid="${fl.uid}" title="点击这一层修改滤镜">
+      return `<div class="ed-stack-item${on ? ' is-active' : ''}" data-action="ed-stack-select" data-uid="${fl.uid}" title="${t('clickLayerTitle')}">
         <span class="ed-stack-index">${String(i + 1).padStart(2, '0')}</span>
         <span class="ed-stack-name">${name}</span>
         <input type="range" min="0" max="100" step="1" value="${Math.round(fl.k*100)}" data-uid="${fl.uid}" ${f ? '' : 'disabled'}>
@@ -906,14 +915,14 @@ window.Editor = (function(){
 
   function renderAdjustPanel(){
     const level = state.adjMode === 'advanced' ? 'advanced' : 'basic';
-    const modeBar = '<div class="adj-mode-bar" role="group" aria-label="调节等级">' +
-      '<button type="button" class="adj-mode-btn' + (level === 'basic' ? ' sel' : '') + '" data-action="ed-adj-mode" data-mode="basic" aria-pressed="' + (level === 'basic') + '">基础</button>' +
-      '<button type="button" class="adj-mode-btn' + (level === 'advanced' ? ' sel' : '') + '" data-action="ed-adj-mode" data-mode="advanced" aria-pressed="' + (level === 'advanced') + '">高级编辑</button>' +
+    const modeBar = '<div class="adj-mode-bar" role="group" aria-label="' + t('adjustLevelAria') + '">' +
+      '<button type="button" class="adj-mode-btn' + (level === 'basic' ? ' sel' : '') + '" data-action="ed-adj-mode" data-mode="basic" aria-pressed="' + (level === 'basic') + '">' + t('adjBasic') + '</button>' +
+      '<button type="button" class="adj-mode-btn' + (level === 'advanced' ? ' sel' : '') + '" data-action="ed-adj-mode" data-mode="advanced" aria-pressed="' + (level === 'advanced') + '">' + t('adjAdvanced') + '</button>' +
     '</div>';
     function row(key){
       const d = ADJ_BY_KEY[key];
       const v = state.adj[key];
-      const label = key === 'grain' ? '颗粒程度' : I18N.adjustName(d.key, d.name);
+      const label = key === 'grain' ? t('grainAmount') : I18N.adjustName(d.key, d.name);
       return `<div class="adj-row">
           <label>${label}</label>
           <input type="range" min="${d.min}" max="${d.max}" step="1" value="${v}" data-ed-adj="${d.key}">
@@ -923,18 +932,18 @@ window.Editor = (function(){
     let body = '';
     if(level === 'basic'){
       const keys = ['brightness','contrast','highlights','shadows','saturation','temperature'];
-      body = `<details class="adjust-group" open><summary>基础调节</summary><div class="adjust-group-body">${keys.map(row).join('')}</div></details>` +
-        `<div class="adj-mode-hint">基础里是常用项；细调请点「高级编辑」。</div>`;
+      body = `<details class="adjust-group" open><summary>${t('basicAdjust')}</summary><div class="adjust-group-body">${keys.map(row).join('')}</div></details>` +
+        `<div class="adj-mode-hint">${t('basicHint')}</div>`;
     } else {
       const groups = [
-        { name:'光效', keys:['highlights','shadows','flash'] },
-        { name:'色彩', keys:['tint','fade'] },
-        { name:'细节', keys:['clarity','sharpen','blur','vignette'] },
-        { name:'颗粒', keys:['grain','grainSize','grainTexture'] },
-        { name:'3D 校正', keys:['perspV','perspH','tiltAngle'] },
+        { name:t('groupLight'), keys:['highlights','shadows','flash'] },
+        { name:t('groupColor'), keys:['tint','fade'] },
+        { name:t('groupDetail'), keys:['clarity','sharpen','blur','vignette'] },
+        { name:t('groupGrain'), keys:['grain','grainSize','grainTexture'] },
+        { name:t('group3D'), keys:['perspV','perspH','tiltAngle'] },
       ];
       body = groups.map(g => `<details class="adjust-group" open><summary>${g.name}</summary><div class="adjust-group-body">${g.keys.map(row).join('')}</div></details>`).join('') +
-        `<div class="adj-mode-hint">高级编辑 · 数值会保留；切回「基础」只会收起这些控制。</div>`;
+        `<div class="adj-mode-hint">${t('advancedHint')}</div>`;
     }
     $('#ed-adj-rows').innerHTML = modeBar + body;
   }
@@ -987,7 +996,7 @@ window.Editor = (function(){
   function renderStickerPanel(){
     const cats = [
       {id:'doodle', name:t('addDoodle')}, {id:'emoji', name:t('emoji')}, {id:'text', name:t('text')},
-      {id:'owner', name:'站主自制'},
+      {id:'owner', name:t('addOwnerStickers')},
     ];
     $('#ed-sticker-cats').innerHTML = cats.map(c =>
       `<button class="cat ${state.stickerCat===c.id?'sel':''}" data-action="ed-sticker-cat" data-id="${c.id}">${c.name}</button>`).join('');
@@ -1003,7 +1012,7 @@ window.Editor = (function(){
     } else if(state.stickerCat === 'owner'){
       html = OWN_STICKERS.map((item,i) => {
         getOwnerSticker(item.file);
-        return '<button class="sticker-btn ownersticker" data-action="ed-add-owner-sticker" data-index="' + i + '" title="添加 ' + item.file + '">' +
+        return '<button class="sticker-btn ownersticker" data-action="ed-add-owner-sticker" data-index="' + i + '" title="' + t('addOwnerStickerTitle', { file:item.file }) + '">' +
           '<img src="stickers/' + encodeURIComponent(item.file) + '" alt="' + item.file + '" draggable="false">' +
           '<span>' + item.file + '</span>' +
         '</button>';
@@ -1058,9 +1067,9 @@ window.Editor = (function(){
     const open = $('#ed-open-btn');
     if(open){
       const span = open.querySelector('span');
-      if(span) span.textContent = has ? '更换图片' : '选择图片';
-      open.setAttribute('aria-label', has ? '更换图片' : '选择图片');
-      open.title = has ? '选择另一张图片替换当前图片（会重置当前编辑）' : '从设备选择一张图片载入编辑器（不会上传）';
+      if(span) span.textContent = has ? t('replaceImage') : t('selectImage');
+      open.setAttribute('aria-label', has ? t('replaceImage') : t('selectImage'));
+      open.title = has ? t('replaceImageTitle') : t('chooseImageTitle');
     }
     const rm = $('#ed-remove-image');
     if(rm) rm.disabled = !has;
@@ -1083,7 +1092,7 @@ window.Editor = (function(){
     renderAll();
     resetHistory();
     clearDraft();
-    Util.toast('图片已删除，可重新选择或拖入');
+    Util.toast(t('toastImageRemoved'));
   }
 
   /* ==================== 贴纸拖拽 ==================== */
@@ -1544,11 +1553,12 @@ window.Editor = (function(){
 
     document.addEventListener('filmlab:language', () => {
       renderAll();
+      updateDraftButton();
       if(state.img) schedule();
     });
 
     /* draft restore button + page-leave warning */
-    readDraft().then(function(rec){ if(rec && rec.img){ const b=$('#ed-resume-draft'); if(b){ b.hidden=false; try{ b.textContent='恢复上次编辑 · '+new Date(rec.savedAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); }catch(e){} } } });
+    readDraft().then(function(rec){ if(rec && rec.img){ draftSavedAt=rec.savedAt||Date.now(); updateDraftButton(); } });
     window.addEventListener('beforeunload', function(e){ if(state.img){ e.preventDefault(); e.returnValue=''; } });
   }
   // initialize history state and keyboard undo/redo

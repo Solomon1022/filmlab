@@ -559,7 +559,7 @@ window.Booth = (function(){
     const counter = $('#cap-counter');
     if(counter) counter.textContent = t('shotOf', { a:shot, b:req });
     $('#cap-dots').innerHTML = Array.from({length:req}, (_,i) =>
-      `<i class="${i < state.photos.length ? 'on' : ''}${state.retakeAt === i ? ' is-retake' : ''}" data-action="retake-shot" data-idx="${i}" role="button" tabindex="0" title="重拍第 ${i+1} 张"></i>`).join('');
+      `<i class="${i < state.photos.length ? 'on' : ''}${state.retakeAt === i ? ' is-retake' : ''}" data-action="retake-shot" data-idx="${i}" role="button" tabindex="0" title="${t('retakeShotTitle', { n:i+1 })}"></i>`).join('');
     const doneAction = $('#cap-done').closest('.cap-action');
     if(doneAction) doneAction.style.visibility = state.photos.length >= req ? 'visible' : 'hidden';
     const hint = $('#capture-next-hint');
@@ -678,7 +678,7 @@ window.Booth = (function(){
     if(state.retakeAt >= 0 && state.retakeAt < state.photos.length){
       const ri = state.retakeAt; state.retakeAt = -1; state.photos[ri] = dataURL;
       updateCapMeta();
-      Util.toast('已重拍第 ' + (ri + 1) + ' 张');
+      Util.toast(t('toastRetake', { n:ri + 1 }));
       if(state.photos.length >= required()) goEdit();
       return;
     }
@@ -901,7 +901,7 @@ window.Booth = (function(){
       case 'retake-shot':
         if(state.stream && state.photos.length){
           const idx = +target.dataset.idx;
-          if(idx >= 0 && idx < state.photos.length){ state.retakeAt = idx; updateCapMeta(); Util.toast('已选中第 ' + (idx + 1) + ' 张，按快门重拍'); }
+          if(idx >= 0 && idx < state.photos.length){ state.retakeAt = idx; updateCapMeta(); Util.toast(t('toastRetakeSelected', { n:idx + 1 })); }
         }
         break;
 

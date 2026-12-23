@@ -35,17 +35,17 @@
         <span data-i18n="navLibrary">Local Library</span>
         <b class="library-count" id="library-count" hidden>0</b>
       </button>
-      <a class="nav-btn" href="about.html" title="关于 FILMLAB">关于</a>
+      <a class="nav-btn" href="about.html" title="关于 FILMLAB" data-i18n="navAbout" data-i18n-title="aboutTitle">关于</a>
       <button type="button" class="lang-btn" data-action="lang-toggle" data-lang-button aria-label="Switch to Chinese">
         <span data-lang-label>中文</span>
       </button>
-      <label class="export-opt" title="导出格式">导出
-        <select id="export-format" aria-label="导出格式"><option value="png">PNG</option><option value="jpeg">JPG</option><option value="webp">WebP</option></select>
+      <label class="export-opt" title="导出格式" data-i18n-title="exportFormatTitle"><span data-i18n="exportLabel">导出</span>
+        <select id="export-format" aria-label="导出格式" data-i18n-aria="exportFormatAria"><option value="png">PNG</option><option value="jpeg">JPG</option><option value="webp">WebP</option></select>
       </label>
-      <label class="export-opt export-quality" title="JPG / WebP 质量">质量 <input id="export-quality" type="range" min="50" max="100" step="1" value="92" aria-label="导出质量"><b id="export-quality-val">92</b></label>
+      <label class="export-opt export-quality" title="JPG / WebP 质量" data-i18n-title="exportQualityTitle"><span data-i18n="exportQualityLabel">质量</span> <input id="export-quality" type="range" min="50" max="100" step="1" value="92" aria-label="导出质量" data-i18n-aria="exportQualityAria"><b id="export-quality-val">92</b></label>
       <span class="export-est" id="export-est" aria-live="polite"></span>
-      <button type="button" class="export-opt export-act" id="export-copy" title="复制当前图片">复制图片</button>
-      <button type="button" class="export-opt export-act" id="export-share" title="分享当前图片">分享</button>
+      <button type="button" class="export-opt export-act" id="export-copy" title="复制当前图片" data-i18n="exportCopy" data-i18n-title="exportCopyTitle">复制图片</button>
+      <button type="button" class="export-opt export-act" id="export-share" title="分享当前图片" data-i18n="exportShare" data-i18n-title="exportShareTitle">分享</button>
     </nav>
   </div>
 </header>
@@ -241,7 +241,7 @@
             <span data-i18n="filterLiveHint">点选滤镜，预览立即更新。</span>
             <span class="capture-filter-swipe" data-i18n="filterLiveSwipe">左右滑动看更多 →</span>
           </div>
-          <div class="capture-filter-grid" id="capture-filter-grid" role="group" aria-label="实时滤镜"></div>
+          <div class="capture-filter-grid" id="capture-filter-grid" role="group" aria-label="实时滤镜" data-i18n-aria="captureFilterAria"></div>
         </div>
 
         <div class="cap-meta"><span class="p-label" id="cap-counter">Shot 1 of 4</span></div>
@@ -406,7 +406,7 @@
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
                 <span data-i18n="downloadStrip">Download Strip</span>
               </button>
-              <button type="button" class="btn btn-ghost btn-lg" data-action="save-library">保存到本地图库</button>
+              <button type="button" class="btn btn-ghost btn-lg" data-action="save-library" data-i18n="saveToLibrary">保存到本地图库</button>
               <div class="action-row">
                 <button type="button" class="btn btn-ghost" data-action="add-more-camera" id="btn-add-more-camera">
                   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
@@ -438,11 +438,11 @@
         <span class="module-meta" data-i18n="editorMeta">On-device</span>
       </header>
 
-      <div class="ed-theme-switch" role="tablist" aria-label="图片编辑主题">
+      <div class="ed-theme-switch" role="tablist" aria-label="图片编辑主题" data-i18n-aria="editorThemesAria">
         <span class="ed-theme-label font-type">THEME</span>
-        <button type="button" class="ed-theme-tab sel" role="tab" aria-selected="true" data-edtheme="retro"><span>复古胶片</span><small>RETRO</small></button>
+        <button type="button" class="ed-theme-tab sel" role="tab" aria-selected="true" data-edtheme="retro"><span data-i18n="themeRetro">复古胶片</span><small>RETRO</small></button>
         <button type="button" class="ed-theme-tab" role="tab" aria-selected="false" data-edtheme="instagram"><span>Instagram</span><small>INS</small></button>
-        <span class="ed-theme-note">两个独立的图片编辑主题 · 更多主题以后还会加</span>
+        <span class="ed-theme-note" data-i18n="editorThemesNote">两个独立的图片编辑主题 · 更多主题以后还会加</span>
       </div>
 
       <div class="ed-maincol">
@@ -451,8 +451,8 @@
           <svg class="icon ed-drop-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><path d="M12 3v6"/><path d="m15 6-3 3-3-3"/></svg>
           <div class="st" data-i18n="editorDropTitle">Click to choose, or drop an image here</div>
           <div class="sd" data-i18n="editorDropHelp">JPG / PNG / WebP · large images are resized locally</div>
-          <button type="button" class="btn btn-ghost ed-sample-btn" data-action="ed-sample">用示例照片试试</button>
-          <button type="button" class="btn btn-ghost ed-sample-btn" id="ed-resume-draft" data-action="ed-resume-draft" hidden>恢复上次编辑</button>
+          <button type="button" class="btn btn-ghost ed-sample-btn" data-action="ed-sample" data-i18n="trySample">用示例照片试试</button>
+          <button type="button" class="btn btn-ghost ed-sample-btn" id="ed-resume-draft" data-action="ed-resume-draft" data-i18n="resumeDraft" hidden>恢复上次编辑</button>
         </div>
         <canvas id="ed-canvas"></canvas>
       </div>
@@ -462,23 +462,23 @@
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
             <span data-i18n="exportPng">Export PNG</span>
           </button>
-          <button type="button" class="btn btn-ghost" data-action="ed-save-library" id="ed-save-library">保存到本地图库</button>
+          <button type="button" class="btn btn-ghost" data-action="ed-save-library" id="ed-save-library" data-i18n="saveToLibrary">保存到本地图库</button>
           <div class="ed-actions-row">
-            <button type="button" class="btn btn-ghost" id="ed-undo" data-action="ed-undo" title="撤销 (Ctrl+Z)" aria-label="撤销" disabled>↶ 撤销</button>
-            <button type="button" class="btn btn-ghost" id="ed-redo" data-action="ed-redo" title="重做 (Ctrl+Shift+Z)" aria-label="重做" disabled>↷ 重做</button>
-            <button type="button" class="btn btn-ghost" data-action="ed-open" id="ed-open-btn" title="从设备选择一张图片载入编辑器（不会上传）" aria-label="选择图片">
+            <button type="button" class="btn btn-ghost" id="ed-undo" data-action="ed-undo" title="撤销 (Ctrl+Z)" data-i18n="undo" data-i18n-title="undoTitle" data-i18n-aria="undoAria" aria-label="撤销" disabled>↶ 撤销</button>
+            <button type="button" class="btn btn-ghost" id="ed-redo" data-action="ed-redo" title="重做 (Ctrl+Shift+Z)" data-i18n="redo" data-i18n-title="redoTitle" data-i18n-aria="redoAria" aria-label="重做" disabled>↷ 重做</button>
+            <button type="button" class="btn btn-ghost" data-action="ed-open" id="ed-open-btn" title="从设备选择一张图片载入编辑器（不会上传）" data-i18n-title="chooseImageTitle" aria-label="选择图片" data-i18n-aria="selectImage">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6"/><path d="M18 2v8"/><path d="M14 6h8"/></svg>
-              <span>选择图片</span>
+              <span data-i18n="selectImage">选择图片</span>
             </button>
-            <button type="button" class="btn btn-ghost" id="ed-remove-image" data-action="ed-remove-image" title="删除当前图片" aria-label="删除图片" disabled>
+            <button type="button" class="btn btn-ghost" id="ed-remove-image" data-action="ed-remove-image" title="删除当前图片" data-i18n-title="removeImageTitle" aria-label="删除图片" data-i18n-aria="removeImageBtn" disabled>
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
-              <span>删除图片</span>
+              <span data-i18n="removeImageBtn">删除图片</span>
             </button>
 
-            <button type="button" class="btn btn-ghost" data-action="archive-pick" id="ed-archive-open">从照片库选择</button>
+            <button type="button" class="btn btn-ghost" data-action="archive-pick" id="ed-archive-open" data-i18n="selectFromLibrary">从照片库选择</button>
             <button type="button" class="btn btn-ghost" id="ed-library-open" data-action="lib-open">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
-              <span>本地图书馆</span>
+              <span data-i18n="localLibrary">本地图书馆</span>
               <b class="library-count" id="library-count" hidden>0</b>
             </button>
             <button type="button" class="btn btn-ghost" id="ed-compare">
@@ -537,15 +537,15 @@
                 <input type="text" id="ed-caption-text" data-i18n-placeholder="captionPlaceholder" placeholder="Leave blank for default text" maxlength="30">
               </div>
               <div class="ed-color-row">
-                <label for="ed-paper-color">相纸颜色</label>
-                <input type="color" id="ed-paper-color" value="#FBFBF7" aria-label="相纸自定义颜色">
-                <span class="ed-color-note">单色</span>
+                <label for="ed-paper-color" data-i18n="paperColor">相纸颜色</label>
+                <input type="color" id="ed-paper-color" value="#FBFBF7" aria-label="相纸自定义颜色" data-i18n-aria="paperColorAria">
+                <span class="ed-color-note" data-i18n="monochrome">单色</span>
               </div>
               <div class="ed-color-row">
-                <label for="ed-date-color">日期颜色</label>
-                <input type="color" id="ed-date-color" value="#5a5751" aria-label="日期自定义颜色">
-                <span class="ed-color-note">单色</span>
-                <button type="button" class="btn btn-sm btn-ghost ed-color-reset" data-action="ed-reset-frame-color">恢复预设色</button>
+                <label for="ed-date-color" data-i18n="dateColor">日期颜色</label>
+                <input type="color" id="ed-date-color" value="#5a5751" aria-label="日期自定义颜色" data-i18n-aria="dateColorAria">
+                <span class="ed-color-note" data-i18n="monochrome">单色</span>
+                <button type="button" class="btn btn-sm btn-ghost ed-color-reset" data-action="ed-reset-frame-color" data-i18n="resetFrameColor">恢复预设色</button>
               </div>
             </div>
             <div class="ed-stamp-row">
@@ -558,24 +558,24 @@
             <div class="sticker-grid" id="ed-sticker-grid"></div>
             <div class="selbar" id="ed-selbar" style="display:none">
               <div class="selbar-head">
-                <span class="lbl">贴纸设置</span>
+                <span class="lbl" data-i18n="stickerSettings">贴纸设置</span>
                 <div class="selbar-btns">
                   <button type="button" class="btn btn-sm" data-action="ed-del-sticker" data-i18n="delete">Delete</button>
                   <button type="button" class="btn btn-sm btn-ghost" data-action="ed-clear-stickers" data-i18n="clear">Clear</button>
                 </div>
               </div>
               <div class="selbar-grid">
-                <label class="selbar-row"><span>大小</span><input type="range" id="ed-sticker-size" min="40" max="500" step="2" value="150" aria-label="贴纸大小"><output id="ed-sticker-size-val">150</output></label>
-                <label class="selbar-row"><span>旋转</span><input type="range" id="ed-sticker-rot" min="-180" max="180" step="1" value="0" aria-label="贴纸旋转"><output id="ed-sticker-rot-val">0°</output></label>
-                <label class="selbar-row"><span>透明度</span><input type="range" id="ed-sticker-opacity" min="0" max="100" step="1" value="100" aria-label="贴纸透明度"><output id="ed-sticker-opacity-val">100%</output></label>
+                <label class="selbar-row"><span data-i18n="stickerSize">大小</span><input type="range" id="ed-sticker-size" min="40" max="500" step="2" value="150" aria-label="贴纸大小" data-i18n-aria="stickerSizeAria"><output id="ed-sticker-size-val">150</output></label>
+                <label class="selbar-row"><span data-i18n="rotation">旋转</span><input type="range" id="ed-sticker-rot" min="-180" max="180" step="1" value="0" aria-label="贴纸旋转" data-i18n-aria="stickerRotAria"><output id="ed-sticker-rot-val">0°</output></label>
+                <label class="selbar-row"><span data-i18n="opacity">透明度</span><input type="range" id="ed-sticker-opacity" min="0" max="100" step="1" value="100" aria-label="贴纸透明度" data-i18n-aria="stickerOpacityAria"><output id="ed-sticker-opacity-val">100%</output></label>
               </div>
-              <p class="selbar-hint">直接拖贴纸移动 · 拖四角缩放 · 拖上方圆点旋转</p>
+              <p class="selbar-hint" data-i18n="stickerHint">直接拖贴纸移动 · 拖四角缩放 · 拖上方圆点旋转</p>
               <details class="selbar-warp" open>
-                <summary>畸变 · 垂直 / 水平 / 角度</summary>
+                <summary data-i18n="stickerWarp">畸变 · 垂直 / 水平 / 角度</summary>
                 <div class="selbar-grid">
-                  <label class="selbar-row"><span>垂直</span><input type="range" id="ed-sticker-warp-v" min="-50" max="50" step="1" value="0" aria-label="贴纸垂直校正"><output id="ed-sticker-warp-v-val">0</output></label>
-                  <label class="selbar-row"><span>水平</span><input type="range" id="ed-sticker-warp-h" min="-50" max="50" step="1" value="0" aria-label="贴纸水平校正"><output id="ed-sticker-warp-h-val">0</output></label>
-                  <label class="selbar-row"><span>角度</span><input type="range" id="ed-sticker-warp-a" min="-30" max="30" step="1" value="0" aria-label="贴纸畸变角度"><output id="ed-sticker-warp-a-val">0°</output></label>
+                  <label class="selbar-row"><span data-i18n="warpV">垂直</span><input type="range" id="ed-sticker-warp-v" min="-50" max="50" step="1" value="0" aria-label="贴纸垂直校正" data-i18n-aria="stickerWarpVAria"><output id="ed-sticker-warp-v-val">0</output></label>
+                  <label class="selbar-row"><span data-i18n="warpH">水平</span><input type="range" id="ed-sticker-warp-h" min="-50" max="50" step="1" value="0" aria-label="贴纸水平校正" data-i18n-aria="stickerWarpHAria"><output id="ed-sticker-warp-h-val">0</output></label>
+                  <label class="selbar-row"><span data-i18n="warpAngle">角度</span><input type="range" id="ed-sticker-warp-a" min="-30" max="30" step="1" value="0" aria-label="贴纸畸变角度" data-i18n-aria="stickerWarpAAria"><output id="ed-sticker-warp-a-val">0°</output></label>
                 </div>
               </details>
             </div>
@@ -587,26 +587,26 @@
       <!-- Theme 02 · Instagram（同一页里的第二套图片编辑主题，切换按钮见上方） -->
       <div class="igtheme-embed" id="ed-instagram-theme">
   
-    <header class="igtheme-head">
+    <div class="igtheme-head">
       <div class="igtheme-kicker font-type">FILMLAB · THEME 02 / INSTAGRAM</div>
       <div class="igtheme-headmain">
-        <h2 class="font-brand">Instagram <em>主题</em></h2>
-        <p class="igtheme-lede">这是 FILMLAB 的第二个主题，和复古胶片那套图片编辑分开。把照片直接排进四种 Instagram 界面：<b>1:1 贴文、4:5 贴文、Story、Reels</b>；换图、换头像、改文案与数字，实时重绘，导出 PNG。</p>
+        <h2 class="font-brand">Instagram <em data-i18n="igThemeWord">主题</em></h2>
+        <p class="igtheme-lede" data-i18n-html="igLedeHtml">这是 FILMLAB 的第二个主题，和复古胶片那套图片编辑分开。把照片直接排进四种 Instagram 界面：<b>1:1 贴文、4:5 贴文、Story、Reels</b>；换图、换头像、改文案与数字，实时重绘，导出 PNG。</p>
       </div>
     </header>
   
     <div class="igtheme-layout">
-      <section class="ig-stage-panel" aria-label="Instagram 界面预览">
-        <div class="ig-template-bar" role="tablist" aria-label="Instagram 模板">
-          <button type="button" class="ig-chip sel" role="tab" aria-selected="true" data-tpl="post1"><b>01</b><span>贴文 · 1:1</span></button>
-          <button type="button" class="ig-chip" role="tab" aria-selected="false" data-tpl="post4"><b>02</b><span>贴文 · 4:5</span></button>
-          <button type="button" class="ig-chip" role="tab" aria-selected="false" data-tpl="story"><b>03</b><span>快拍 · 9:16</span></button>
-          <button type="button" class="ig-chip" role="tab" aria-selected="false" data-tpl="reels"><b>04</b><span>Reels · 9:16</span></button>
+      <section class="ig-stage-panel" aria-label="Instagram 界面预览" data-i18n-aria="igStageAria">
+        <div class="ig-template-bar" role="tablist" aria-label="Instagram 模板" data-i18n-aria="igTemplateBarAria">
+          <button type="button" class="ig-chip sel" role="tab" aria-selected="true" data-tpl="post1"><b>01</b><span data-i18n="igTplPost1">贴文 · 1:1</span></button>
+          <button type="button" class="ig-chip" role="tab" aria-selected="false" data-tpl="post4"><b>02</b><span data-i18n="igTplPost4">贴文 · 4:5</span></button>
+          <button type="button" class="ig-chip" role="tab" aria-selected="false" data-tpl="story"><b>03</b><span data-i18n="igTplStory">快拍 · 9:16</span></button>
+          <button type="button" class="ig-chip" role="tab" aria-selected="false" data-tpl="reels"><b>04</b><span data-i18n="igTplReels">Reels · 9:16</span></button>
         </div>
   
         <div class="ig-preview-wrap" id="igDrop">
-          <canvas id="ig-canvas" width="1080" height="1616" aria-label="Instagram 模板预览"></canvas>
-          <div class="ig-dropmark" aria-hidden="true">松手，换这张照片</div>
+          <canvas id="ig-canvas" width="1080" height="1616" aria-label="Instagram 模板预览" data-i18n-aria="igCanvasAria"></canvas>
+          <div class="ig-dropmark" aria-hidden="true" data-i18n="igDropMark">松手，换这张照片</div>
         </div>
   
         <div class="ig-preview-foot">
@@ -615,42 +615,42 @@
         </div>
   
         <div class="ig-image-actions">
-          <button type="button" class="ig-btn ig-btn-primary" id="ig-photo-pick">选择图片</button>
-          <button type="button" class="ig-btn" id="ig-photo-remove" disabled>删除图片</button>
-          <button type="button" class="ig-btn" id="ig-avatar-pick">换头像</button>
+          <button type="button" class="ig-btn ig-btn-primary" id="ig-photo-pick" data-i18n="selectImage">选择图片</button>
+          <button type="button" class="ig-btn" id="ig-photo-remove" data-i18n="removeImageBtn" disabled>删除图片</button>
+          <button type="button" class="ig-btn" id="ig-avatar-pick" data-i18n="igAvatarPick">换头像</button>
           <input type="file" id="ig-photo-file" accept="image/*" hidden>
           <input type="file" id="ig-avatar-file" accept="image/*" hidden>
-          <span class="ig-upload-hint">JPG / PNG / WebP，也可以把图片拖进预览区。全部在本地处理。</span>
+          <span class="ig-upload-hint" data-i18n="igUploadHint">JPG / PNG / WebP，也可以把图片拖进预览区。全部在本地处理。</span>
         </div>
       </section>
   
-      <aside class="ig-control-panel" aria-label="Instagram 文案与数字">
+      <aside class="ig-control-panel" aria-label="Instagram 文案与数字" data-i18n-aria="igControlAria">
         <div class="igpanel-kicker font-type">EDIT THE FEED</div>
-        <h2 class="font-brand">把界面改成你的样子</h2>
-        <p class="igpanel-sub">同一组文案，自动按模板各自排版：贴文用完整数字，Reels 用缩写，Story 不显示点赞和评论。</p>
+        <h2 class="font-brand" data-i18n="igPanelTitle">把界面改成你的样子</h2>
+        <p class="igpanel-sub" data-i18n="igPanelSub">同一组文案，自动按模板各自排版：贴文用完整数字，Reels 用缩写，Story 不显示点赞和评论。</p>
   
         <div class="ig-field-grid">
-          <label class="ig-field"><span>账号名</span><input id="ig-user" type="text" value="ming_weilai" maxlength="24" autocomplete="off"></label>
-          <label class="ig-field"><span>日期</span><input id="ig-date" type="text" value="DECEMBER 2" maxlength="24" autocomplete="off"></label>
-          <label class="ig-field ig-field-wide"><span>文案</span><input id="ig-caption" type="text" value="friday mood 🤍" maxlength="80" autocomplete="off"></label>
-          <label class="ig-field"><span>点赞</span><input id="ig-likes" type="number" value="59739" min="0" step="1" inputmode="numeric"></label>
-          <label class="ig-field"><span>评论</span><input id="ig-comments" type="number" value="421" min="0" step="1" inputmode="numeric"></label>
-          <label class="ig-field ig-field-wide"><span>音乐名</span><input id="ig-music" type="text" value="Golden Hour · JVKE" maxlength="60" autocomplete="off"></label>
+          <label class="ig-field"><span data-i18n="igFieldUser">账号名</span><input id="ig-user" type="text" value="ming_weilai" maxlength="24" autocomplete="off"></label>
+          <label class="ig-field"><span data-i18n="igFieldDate">日期</span><input id="ig-date" type="text" value="DECEMBER 2" maxlength="24" autocomplete="off"></label>
+          <label class="ig-field ig-field-wide"><span data-i18n="igFieldCaption">文案</span><input id="ig-caption" type="text" value="friday mood 🤍" maxlength="80" autocomplete="off"></label>
+          <label class="ig-field"><span data-i18n="igFieldLikes">点赞</span><input id="ig-likes" type="number" value="59739" min="0" step="1" inputmode="numeric"></label>
+          <label class="ig-field"><span data-i18n="igFieldComments">评论</span><input id="ig-comments" type="number" value="421" min="0" step="1" inputmode="numeric"></label>
+          <label class="ig-field ig-field-wide"><span data-i18n="igFieldMusic">音乐名</span><input id="ig-music" type="text" value="Golden Hour · JVKE" maxlength="60" autocomplete="off"></label>
         </div>
   
         <div class="ig-switch-grid">
-          <label class="ig-check"><input type="checkbox" id="ig-liked" checked><span>红心已赞</span></label>
-          <label class="ig-check"><input type="checkbox" id="ig-carousel" checked><span>轮播点</span></label>
-          <label class="ig-check"><input type="checkbox" id="ig-dark"><span>深色贴文卡</span></label>
+          <label class="ig-check"><input type="checkbox" id="ig-liked" checked><span data-i18n="igLiked">红心已赞</span></label>
+          <label class="ig-check"><input type="checkbox" id="ig-carousel" checked><span data-i18n="igCarousel">轮播点</span></label>
+          <label class="ig-check"><input type="checkbox" id="ig-dark"><span data-i18n="igDarkCard">深色贴文卡</span></label>
         </div>
   
         <div class="ig-submit-row">
-          <button type="button" class="ig-btn ig-btn-primary ig-btn-export" id="ig-export">导出 PNG</button>
-          <button type="button" class="ig-btn" id="ig-save-library">存到本地图库</button>
-          <button type="button" class="ig-btn" id="ig-reset">重置</button>
+          <button type="button" class="ig-btn ig-btn-primary ig-btn-export" id="ig-export" data-i18n="exportPng">导出 PNG</button>
+          <button type="button" class="ig-btn" id="ig-save-library" data-i18n="igSaveLibrary">存到本地图库</button>
+          <button type="button" class="ig-btn" id="ig-reset" data-i18n="igReset">重置</button>
         </div>
         <p class="ig-msg" id="ig-msg" role="status"></p>
-        <p class="ig-footnote">导出按 1080 宽的原生尺寸：<br>贴文 1:1 → 1080×1616　贴文 4:5 → 1080×1886<br>Story / Reels → 1080×1920。</p>
+        <p class="ig-footnote" data-i18n-html="igFootnoteHtml">导出按 1080 宽的原生尺寸：<br>贴文 1:1 → 1080×1616　贴文 4:5 → 1080×1886<br>Story / Reels → 1080×1920。</p>
       </aside>
     </div>
       </div>
@@ -693,14 +693,14 @@
 
 <script src="js/data.js?v=3"></script>
 <script src="js/util.js?v=2"></script>
-<script src="js/i18n.js?v=4"></script>
+<script src="js/i18n.js?v=5"></script>
 <script src="js/library.js?v=2"></script>
-<script src="js/booth.js?v=7"></script>
-<script src="js/editor.js?v=22"></script>
-<script src="js/instagram.js?v=6"></script>
+<script src="js/booth.js?v=8"></script>
+<script src="js/editor.js?v=23"></script>
+<script src="js/instagram.js?v=7"></script>
 <script src="js/main.js"></script>
-<script src="js/export.js?v=2"></script>
+<script src="js/export.js?v=3"></script>
 <script src="js/pwa.js?v=2" defer></script>
-<script src="js/archive-picker.js?v=1"></script>
+<script src="js/archive-picker.js?v=2"></script>
 </body>
 </html>

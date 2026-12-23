@@ -1,6 +1,7 @@
 /* FILMLAB · Theme 02 / Instagram — standalone module. Render helpers lifted from the provided _ig_sim design. */
 (function(){
   'use strict';
+  const t = (key, vars) => I18N.t(key, vars);
   /* ================= 字体 & 图标 ================= */
   const FF = '"Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Noto Sans SC", "Microsoft YaHei", Arial, sans-serif';
   const font = (w, s) => `${w} ${s}px ${FF}`;
@@ -338,11 +339,12 @@
   const $ = s => document.querySelector(s);
   const $$ = s => Array.from(document.querySelectorAll(s));
   const TPL = {
-    post1: {label:'贴文 · 1:1', file:'ig-post-1x1.png', ratio:1, focus:0.16},
-    post4: {label:'贴文 · 4:5', file:'ig-post-4x5.png', ratio:1.25, focus:0.32},
-    story: {label:'快拍 · 9:16', file:'ig-story-9x16.png'},
-    reels: {label:'Reels · 9:16', file:'ig-reels-9x16.png'}
+    post1: {labelKey:'igTplPost1', file:'ig-post-1x1.png', ratio:1, focus:0.16},
+    post4: {labelKey:'igTplPost4', file:'ig-post-4x5.png', ratio:1.25, focus:0.32},
+    story: {labelKey:'igTplStory', file:'ig-story-9x16.png'},
+    reels: {labelKey:'igTplReels', file:'ig-reels-9x16.png'}
   };
+  const tplLabel = k => t(TPL[k].labelKey);
   const DEFAULT_FILE = {post1:'DgchP-OE-Lo_01.jpg', post4:'DgchP-OE-Lo_02.jpg', story:'DS6w9KJleLw_01.jpg', reels:'DfoZH_TGS_5_08.jpg'};
   const DEFAULTS = {user:'ming_weilai', caption:'friday mood 🤍', likes:59739, comments:421, date:'DECEMBER 2', music:'Golden Hour · JVKE', liked:true, carousel:true, theme:'light'};
   const state = Object.assign({tpl:'post1', photo:null, avatar:null, photoName:''}, DEFAULTS);
@@ -354,7 +356,7 @@
     return new Promise((resolve,reject)=>{
       const im = new Image();
       im.onload = () => resolve(im);
-      im.onerror = () => reject(new Error('示例素材加载失败'));
+      im.onerror = () => reject(new Error(t('igSampleAssetFailed')));
       im.src = src;
     });
   }
@@ -372,7 +374,7 @@
       const sc=document.createElement('script');
       sc.src='js/instagram-assets.js?v=1';
       sc.onload=()=>useAssets().then(resolve,reject);
-      sc.onerror=()=>reject(new Error('示例素材加载失败'));
+      sc.onerror=()=>reject(new Error(t('igSampleAssetFailed')));
       document.head.appendChild(sc);
     });
   }
@@ -402,8 +404,8 @@
   }
   function syncMeta(){
     const cv = $('#ig-canvas');
-    $('#ig-dim').textContent = TPL[state.tpl].label + ' · ' + cv.width + ' × ' + cv.height;
-    $('#ig-photo-name').textContent = state.photo ? state.photoName : ('示例照片 · ' + DEFAULT_FILE[state.tpl]);
+    $('#ig-dim').textContent = tplLabel(state.tpl) + ' · ' + cv.width + ' × ' + cv.height;
+    $('#ig-photo-name').textContent = state.photo ? state.photoName : t('igExamplePhoto', { file:DEFAULT_FILE[state.tpl] });
     $('#ig-photo-remove').disabled = !state.photo;
   }
   function render(){
@@ -417,37 +419,37 @@
       else if(state.tpl === 'story') renderStory(cv, img, av, state);
       else renderReels(cv, img, av, state);
       syncTemplate(); syncMeta();
-    }catch(err){ say('预览失败：' + err.message); }
+    }catch(err){ say(t('igPreviewFailed', { msg:err.message })); }
   }
 
   function acceptPhoto(file){
     if(!file) return;
-    if(file.type && !/^image\//.test(file.type)){ say('请选择图片文件（JPG / PNG / WebP）'); return; }
+    if(file.type && !/^image\//.test(file.type)){ say(t('igChooseImageFile')); return; }
     const fr = new FileReader();
     fr.onload = () => {
       const im = new Image();
       im.onload = () => {
-        state.photo = im; state.photoName = file.name || '我的照片';
+        state.photo = im; state.photoName = file.name || t('igMyPhoto');
         render();
-        say('已换图 · 当前 ' + TPL[state.tpl].label);
+        say(t('igPhotoChanged', { label:tplLabel(state.tpl) }));
       };
-      im.onerror = () => say('无法读取这张图片');
+      im.onerror = () => say(t('igImageReadFail'));
       im.src = String(fr.result);
     };
-    fr.onerror = () => say('无法读取这个文件');
+    fr.onerror = () => say(t('igFileReadFail'));
     fr.readAsDataURL(file);
   }
   function acceptAvatar(file){
     if(!file) return;
-    if(file.type && !/^image\//.test(file.type)){ say('请选择图片文件作为头像'); return; }
+    if(file.type && !/^image\//.test(file.type)){ say(t('igChooseAvatarFile')); return; }
     const fr = new FileReader();
     fr.onload = () => {
       const im = new Image();
-      im.onload = () => { state.avatar = im; render(); say('已换头像'); };
-      im.onerror = () => say('无法读取这张头像');
+      im.onload = () => { state.avatar = im; render(); say(t('igAvatarChanged')); };
+      im.onerror = () => say(t('igAvatarReadFail'));
       im.src = String(fr.result);
     };
-    fr.onerror = () => say('无法读取这个文件');
+    fr.onerror = () => say(t('igFileReadFail'));
     fr.readAsDataURL(file);
   }
   function resetAll(){
@@ -455,10 +457,10 @@
     Object.assign(state, DEFAULTS);
     state.photo = null; state.avatar = null; state.photoName = '';
     $('#ig-photo-file').value = ''; $('#ig-avatar-file').value = '';
-    syncFields(); syncTemplate(); render(); say('已重置到示例状态');
+    syncFields(); syncTemplate(); render(); say(t('igResetDone'));
   }
   function exportPng(){
-    if(!ready){ say('素材还在加载'); return; }
+    if(!ready){ say(t('igAssetsLoading')); return; }
     const cv = $('#ig-canvas');
     const filename = TPL[state.tpl].file;
     Util.downloadCanvas(cv, filename);
@@ -494,11 +496,11 @@
       if(!state.photo) return;
       state.photo = null; state.photoName = '';
       $('#ig-photo-file').value = '';
-      render(); say('已删除自选图片，回到示例照片');
+      render(); say(t('igPhotoRemoved'));
     });
     $('#ig-export').addEventListener('click', exportPng);
     const _igSave = $('#ig-save-library');
-    if(_igSave) _igSave.addEventListener('click', ()=>{ if(!ready){ say('素材还在加载'); return; } Library.saveCanvas($('#ig-canvas'), TPL[state.tpl].file); });
+    if(_igSave) _igSave.addEventListener('click', ()=>{ if(!ready){ say(t('igAssetsLoading')); return; } Library.saveCanvas($('#ig-canvas'), TPL[state.tpl].file); });
     $('#ig-reset').addEventListener('click', resetAll);
 
     const drop = $('#igDrop');
@@ -550,6 +552,10 @@
 
   window.InstagramTheme = { loadFile: acceptPhoto, isReady: function(){ return ready; } };
 
+  document.addEventListener('filmlab:language', ()=>{
+    const msg = $('#ig-msg'); if(msg) msg.textContent = '';
+    syncTemplate(); syncMeta();
+  });
   bind(); syncFields(); syncTemplate(); syncMeta();
   if(viewEditor && viewEditor.dataset.edtheme === 'instagram') beginInstagram();
 })();
