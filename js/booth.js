@@ -825,6 +825,13 @@ window.Booth = (function(){
     Util.downloadCanvas(cv, `filmlab_photostrip_${Util.todayFileName()}.png`);
   }
 
+  async function saveStripToLibrary(){
+    const cv = document.createElement('canvas');
+    await Promise.all(state.photos.map(waitForImage));
+    composeStrip(cv, false);
+    await Library.saveCanvas(cv, 'filmlab_photostrip_' + Util.todayFileName() + '.png');
+  }
+
   /* ---------- 动作分发 ---------- */
   function onAction(a, target){
     switch(a){
@@ -1033,6 +1040,9 @@ window.Booth = (function(){
 
       case 'download':
         downloadStrip();
+        break;
+      case 'save-library':
+        saveStripToLibrary();
         break;
 
       case 'reset-all':

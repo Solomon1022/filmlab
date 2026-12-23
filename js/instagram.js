@@ -485,6 +485,8 @@
       render(); say('已删除自选图片，回到示例照片');
     });
     $('#ig-export').addEventListener('click', exportPng);
+    const _igSave = $('#ig-save-library');
+    if(_igSave) _igSave.addEventListener('click', ()=>{ if(!ready){ say('素材还在加载'); return; } Library.saveCanvas($('#ig-canvas'), TPL[state.tpl].file); });
     $('#ig-reset').addEventListener('click', resetAll);
 
     const drop = $('#igDrop');

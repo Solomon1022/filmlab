@@ -229,6 +229,28 @@ window.Library = (function(){
     await Booth.addLibraryFile(file);
   }
 
+  async function addBlob(blob, name, width, height){
+    if(!blob) return null;
+    try{
+      const record = {
+        id:makeId(), name:name || ('filmlab-' + makeId() + (blob.type === 'image/jpeg' ? '.jpg' : '.png')),
+        type:blob.type || 'image/png', size:blob.size || 0,
+        width:width || 0, height:height || 0, createdAt:Date.now(), blob:blob
+      };
+      await withStore('readwrite', store => store.put(record));
+      await refresh();
+      Util.toast(t('libraryAdded', { n:1 }));
+      return record.id;
+    }catch(error){ Util.toast(t('libraryFailed')); return null; }
+  }
+
+  function saveCanvas(cv, name, type, quality){
+    return new Promise(resolve => cv.toBlob(blob => {
+      if(!blob){ resolve(null); return; }
+      addBlob(blob, name, cv.width, cv.height).then(resolve);
+    }, type || 'image/png', quality));
+  }
+
   function open(){
     const dialog = $('#library-dialog');
     if(!dialog) return;
@@ -283,5 +305,5 @@ window.Library = (function(){
     refresh();
   }
 
-  return { init, open, close, onAction, refresh };
+  return { init, open, close, onAction, refresh, addBlob, saveCanvas };
 })();

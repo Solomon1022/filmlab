@@ -718,6 +718,16 @@ window.Editor = (function(){
     Util.downloadCanvas(cv, `filmlab_${Util.todayFileName()}.png`);
   }
 
+  async function saveToLibrary(){
+    if(!state.img) return;
+    const g = frameGeom();
+    if(g.W > 8000 || g.H > 8000){ Util.toast(t('toastImageTooLarge')); return; }
+    const cv = document.createElement('canvas'); cv.width = g.W; cv.height = g.H;
+    drawComposite(cv.getContext('2d'), 1, false, false);
+    const ex = window.FILMLAB_EXPORT || { mime:'image/png', ext:'png', quality:0.92 };
+    await Library.saveCanvas(cv, 'filmlab_saved_' + Util.todayFileName() + '.' + ex.ext, ex.mime, ex.quality);
+  }
+
   /* ==================== 图片加载 ==================== */
   function placeholder(){
     const c = document.createElement('canvas');
@@ -1166,6 +1176,9 @@ window.Editor = (function(){
 
       case 'ed-download':
         exportPNG();
+        break;
+      case 'ed-save-library':
+        saveToLibrary();
         break;
 
       case 'ed-rot':

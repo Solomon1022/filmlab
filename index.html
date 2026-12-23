@@ -403,6 +403,7 @@
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
                 <span data-i18n="downloadStrip">Download Strip</span>
               </button>
+              <button type="button" class="btn btn-ghost btn-lg" data-action="save-library">保存到本地图库</button>
               <div class="action-row">
                 <button type="button" class="btn btn-ghost" data-action="add-more-camera" id="btn-add-more-camera">
                   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
@@ -456,6 +457,7 @@
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
             <span data-i18n="exportPng">Export PNG</span>
           </button>
+          <button type="button" class="btn btn-ghost" data-action="ed-save-library" id="ed-save-library">保存到本地图库</button>
           <div class="ed-actions-row">
             <button type="button" class="btn btn-ghost" id="ed-undo" data-action="ed-undo" title="撤销 (Ctrl+Z)" aria-label="撤销" disabled>↶ 撤销</button>
             <button type="button" class="btn btn-ghost" id="ed-redo" data-action="ed-redo" title="重做 (Ctrl+Shift+Z)" aria-label="重做" disabled>↷ 重做</button>
@@ -638,6 +640,7 @@
   
         <div class="ig-submit-row">
           <button type="button" class="ig-btn ig-btn-primary ig-btn-export" id="ig-export">导出 PNG</button>
+          <button type="button" class="ig-btn" id="ig-save-library">存到本地图库</button>
           <button type="button" class="ig-btn" id="ig-reset">重置</button>
         </div>
         <p class="ig-msg" id="ig-msg" role="status"></p>
@@ -685,12 +688,12 @@
 <script src="js/data.js?v=3"></script>
 <script src="js/util.js?v=2"></script>
 <script src="js/i18n.js?v=4"></script>
-<script src="js/library.js"></script>
-<script src="js/booth.js?v=4"></script>
+<script src="js/library.js?v=2"></script>
+<script src="js/booth.js?v=5"></script>
 <script src="js/owner-stickers.js?v=1"></script>
-<script src="js/editor.js?v=15"></script>
+<script src="js/editor.js?v=16"></script>
 <script src="js/instagram-assets.js?v=1"></script>
-<script src="js/instagram.js?v=3"></script>
+<script src="js/instagram.js?v=4"></script>
 <script src="js/main.js"></script>
 <script src="js/export.js?v=1"></script>
 </body>
