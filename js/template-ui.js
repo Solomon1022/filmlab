@@ -15,6 +15,7 @@ window.TemplateTheme = (function(){
     htBy: {},        /* tplId -> [ {on, density, ...} ] independent halftone setting per slot */
     activeSlot: 0,   /* slot selected in the 照片 tab / 样式 tab */
     photoAdj: {},    /* tplId -> [{zoom:1, x:0, y:0}] independent photo scale/pan per slot */
+    slotBoxes: {},   /* tplId -> [{nx,ny,nw,nh}] resizable photo frame geometry per slot */
     bgCustom: null,
     bgCustomFile: null,  /* File for restoring a custom background */
     photoFiles: {},      /* slotIdx -> original File for the active template */
@@ -98,7 +99,7 @@ window.TemplateTheme = (function(){
     if(state.activeSlot < 0 || state.activeSlot >= t.slots) state.activeSlot = 0;
     return arr[state.activeSlot];
   }
-  const ADJ_DEFAULTS = { zoom:1, x:0, y:0, flipH:false, flipV:false, rotate:0, brightness:1, contrast:1, saturation:1, blur:0, grayscale:false };
+  const ADJ_DEFAULTS = { zoom:1, x:0, y:0, flipH:false, flipV:false, rotate:0, brightness:1, contrast:1, saturation:1, blur:0, grayscale:false, borderOn:null, borderWidth:null, borderColor:'' };
   function adjList(t){
     t = t || tpl();
     if(!state.photoAdj[t.id]) state.photoAdj[t.id] = [];
@@ -107,6 +108,23 @@ window.TemplateTheme = (function(){
     return arr;
   }
   function activeAdj(){ const t = tpl(); const arr = adjList(t); if(state.activeSlot < 0 || state.activeSlot >= t.slots) state.activeSlot = 0; return arr[state.activeSlot]; }
+  function boxList(t){
+    t = t || tpl();
+    if(!state.slotBoxes[t.id]) state.slotBoxes[t.id] = [];
+    const arr = state.slotBoxes[t.id];
+    for(let i=0;i<t.slots;i++){
+      if(!arr[i]){ const g = t.slotsGeom[i]; arr[i] = {nx:g.nx, ny:g.ny, nw:g.nw, nh:g.nh}; }
+    }
+    return arr;
+  }
+  function defaultSlotBox(t, i){ const g = t.slotsGeom[i]; return {nx:g.nx, ny:g.ny, nw:g.nw, nh:g.nh}; }
+  function borderStateFor(t, i){
+    const g = t.slotsGeom[i] || {};
+    const a = (state.photoAdj[t.id] && state.photoAdj[t.id][i]) || {};
+    const on = (a.borderOn === null || a.borderOn === undefined) ? !!g.frame : !!a.borderOn;
+    const width = (typeof a.borderWidth === 'number') ? a.borderWidth : (g.frameW != null ? g.frameW : 0.012);
+    return {on, width, color:(/^#[0-9a-f]{6}$/i.test(a.borderColor||'') ? a.borderColor : '#fbfbf7'), polaroid:g.frame === 'polaroid'};
+  }
   function syncTransformUI(){
     const a = activeAdj(); if(!a) return;
     const zn = document.getElementById('tpl-photo-zoom'); if(zn) zn.value = Math.round(a.zoom*100);
@@ -128,12 +146,17 @@ window.TemplateTheme = (function(){
     const bl = document.getElementById('tpl-photo-blur'); if(bl) bl.value = a.blur || 0;
     const blv = document.getElementById('tpl-photo-blur-val'); if(blv) blv.textContent = String(a.blur || 0);
     const gr = document.getElementById('tpl-photo-grayscale'); if(gr) gr.checked = !!a.grayscale;
+    const bs = borderStateFor(tpl(), state.activeSlot);
+    const bOn = document.getElementById('tpl-photo-border-on'); if(bOn) bOn.checked = bs.on;
+    const bW = document.getElementById('tpl-photo-border-width'); if(bW){ bW.value = Math.round(bs.width*1000); bW.disabled = !!bs.polaroid; }
+    const bWv = document.getElementById('tpl-photo-border-width-val'); if(bWv) bWv.textContent = (bs.width*100).toFixed(1)+'%';
+    const bC = document.getElementById('tpl-photo-border-color'); if(bC) bC.value = bs.color;
   }
   function selectSlot(i){
     const t = tpl(); if(i < 0 || i >= t.slots) return;
     state.activeSlot = i;
     document.querySelectorAll('.tpl-slot').forEach((el,n) => el.classList.toggle('is-active', n === i));
-    syncActivePhotoUI(); syncHalftoneUI(); syncTransformUI();
+    syncActivePhotoUI(); syncHalftoneUI(); syncTransformUI(); placeBoxOverlay();
   }
   function syncActivePhotoUI(){
     const t = tpl(); const arr = htList(t);
@@ -154,6 +177,22 @@ window.TemplateTheme = (function(){
   }
 
   /* ---------------- 渲染 ---------------- */
+  function placeBoxOverlay(){
+    const ov = document.getElementById('tpl-box-overlay'); if(!ov) return;
+    const cv = document.getElementById('tpl-canvas'), drop = document.getElementById('tplDrop');
+    if(!cv || !drop){ ov.hidden = true; return; }
+    const cr0 = cv.getBoundingClientRect(), dr = drop.getBoundingClientRect();
+    if(!cr0.width || !cr0.height){ ov.hidden = true; return; }
+    const t = tpl(); const b = boxList(t)[state.activeSlot];
+    if(!b){ ov.hidden = true; return; }
+    ov.style.left = (cr0.left - dr.left - drop.clientLeft) + 'px';
+    ov.style.top = (cr0.top - dr.top - drop.clientTop) + 'px';
+    ov.style.width = cr0.width + 'px'; ov.style.height = cr0.height + 'px';
+    const bx = document.getElementById('tpl-box-box');
+    if(bx){ bx.style.left = (b.nx*100)+'%'; bx.style.top = (b.ny*100)+'%'; bx.style.width = (b.nw*100)+'%'; bx.style.height = (b.nh*100)+'%'; }
+    ov.hidden = false;
+  }
+
   function renderAll(){
     const canvas = $('#tpl-canvas');
     TPL_ENGINE.render(canvas, renderStateFor());
@@ -162,6 +201,7 @@ window.TemplateTheme = (function(){
     if(el) el.textContent = t.ratio[0] + ':' + t.ratio[1] + ' · ' + canvas.width + ' × ' + canvas.height;
     renderMinis();
     photoNamesText();
+    placeBoxOverlay();
   }
   function photoNamesText(){
     const el = $('#tpl-photo-name'); if(!el) return;
@@ -526,7 +566,7 @@ window.TemplateTheme = (function(){
       texts:cloneData(state.texts[id] || {}), fonts:cloneData(state.fonts[id] || {}), aligns:cloneData(state.aligns[id] || {}),
       textScales:cloneData(state.textScales[id] || {}), textColors:cloneData(state.textColors[id] || {}), extraTexts:cloneData(state.extraTexts[id] || []),
       bg:state.bg[id] || null, filters:cloneData(state.filters || {}),
-      htBy:cloneData(state.htBy[id] || []), photoAdj:cloneData(state.photoAdj[id] || []),
+      htBy:cloneData(state.htBy[id] || []), photoAdj:cloneData(state.photoAdj[id] || []), slotBoxes:cloneData(state.slotBoxes[id] || null),
       photos:files, bgCustomFile:state.bgCustomFile || null, activeSlot:state.activeSlot,
     };
   }
@@ -540,6 +580,7 @@ window.TemplateTheme = (function(){
     state.extraTexts[id] = cloneData(rec.extraTexts || []);
     if(rec.bg) state.bg[id] = rec.bg; else delete state.bg[id];
     state.htBy[id] = cloneData(rec.htBy || []); state.photoAdj[id] = cloneData(rec.photoAdj || []);
+    if(rec.slotBoxes) state.slotBoxes[id] = cloneData(rec.slotBoxes); else delete state.slotBoxes[id];
     const ps = blankPhotoSet(); ps.filters = cloneData(rec.filters || {});
     state.photoSets[id] = ps; usePhotoSet();
     for(const p of (rec.photos || [])){
@@ -600,6 +641,7 @@ window.TemplateTheme = (function(){
     delete state.savedDesigns[id];
     delete state.texts[id]; delete state.fonts[id]; delete state.aligns[id]; delete state.bg[id];
     delete state.htBy[id]; delete state.photoAdj[id]; delete state.textScales[id]; delete state.textColors[id]; delete state.extraTexts[id];
+    delete state.slotBoxes[id];
     state.photoSets[id] = blankPhotoSet(); usePhotoSet();
     state.activeSlot = 0; state.predicted = false; state.userPicked = true;
     buildSlots(); buildTexts(); buildBg(); buildGallery(); syncHalftoneUI(); syncTransformUI(); renderAll(); updateSaveStatus();
@@ -724,13 +766,19 @@ window.TemplateTheme = (function(){
       el.addEventListener('input', () => { activeAdj()[key] = Number(el.value) / scale; syncTransformUI(); renderAll(); });
     });
     const phReset = document.getElementById('tpl-photo-reset');
-    if(phReset) phReset.addEventListener('click', () => { Object.assign(activeAdj(), ADJ_DEFAULTS); syncTransformUI(); renderAll(); });
+    if(phReset) phReset.addEventListener('click', () => { const t0 = tpl(); Object.assign(activeAdj(), ADJ_DEFAULTS); Object.assign(boxList(t0)[state.activeSlot], defaultSlotBox(t0, state.activeSlot)); syncTransformUI(); renderAll(); });
     const phFlipH = document.getElementById('tpl-photo-fliph');
     if(phFlipH) phFlipH.addEventListener('change', () => { activeAdj().flipH = phFlipH.checked; syncTransformUI(); renderAll(); });
     const phFlipV = document.getElementById('tpl-photo-flipv');
     if(phFlipV) phFlipV.addEventListener('change', () => { activeAdj().flipV = phFlipV.checked; syncTransformUI(); renderAll(); });
     const phGray = document.getElementById('tpl-photo-grayscale');
     if(phGray) phGray.addEventListener('change', () => { activeAdj().grayscale = phGray.checked; syncTransformUI(); renderAll(); });
+    const phBorderOn = document.getElementById('tpl-photo-border-on');
+    if(phBorderOn) phBorderOn.addEventListener('change', () => { activeAdj().borderOn = phBorderOn.checked; syncTransformUI(); renderAll(); });
+    const phBorderWidth = document.getElementById('tpl-photo-border-width');
+    if(phBorderWidth) phBorderWidth.addEventListener('input', () => { activeAdj().borderWidth = Number(phBorderWidth.value) / 1000; syncTransformUI(); renderAll(); });
+    const phBorderColor = document.getElementById('tpl-photo-border-color');
+    if(phBorderColor) phBorderColor.addEventListener('input', () => { activeAdj().borderColor = phBorderColor.value; syncTransformUI(); renderAll(); });
     syncTransformUI();
 
     const tplCanvas = document.getElementById('tpl-canvas');
@@ -741,7 +789,7 @@ window.TemplateTheme = (function(){
         const x = (e.clientX - rc.left) * tplCanvas.width / rc.width;
         const y = (e.clientY - rc.top) * tplCanvas.height / rc.height;
         for(let i = t.slots - 1; i >= 0; i--){
-          const g = t.slotsGeom[i]; if(!g) continue;
+          const g = boxList(t)[i]; if(!g) continue;
           const sx = g.nx * tplCanvas.width, sy = g.ny * tplCanvas.height, sw = g.nw * tplCanvas.width, sh = g.nh * tplCanvas.height;
           if(x >= sx && x <= sx + sw && y >= sy && y <= sy + sh) return i;
         }
@@ -779,10 +827,51 @@ window.TemplateTheme = (function(){
       }, { passive:false });
       tplCanvas.addEventListener('dblclick', e => {
         const i = slotAt(e); if(i >= 0 && i !== state.activeSlot) selectSlot(i);
-        Object.assign(activeAdj(), ADJ_DEFAULTS);
+        const t0 = tpl(); Object.assign(activeAdj(), ADJ_DEFAULTS); Object.assign(boxList(t0)[state.activeSlot], defaultSlotBox(t0, state.activeSlot));
         syncTransformUI(); renderAll();
       });
     }
+
+    const boxOverlay = document.getElementById('tpl-box-overlay');
+    if(boxOverlay){
+      let bdrag = null;
+      const clamp01 = (v,a,b)=>Math.max(a,Math.min(b,v));
+      boxOverlay.addEventListener('pointerdown', e => {
+        const handle = e.target.closest('[data-box-handle]');
+        const move = e.target.closest('[data-box-move]');
+        if(!handle && !move) return;
+        e.preventDefault(); e.stopPropagation();
+        const cv = document.getElementById('tpl-canvas'); const rc = cv.getBoundingClientRect();
+        const b = boxList(tpl())[state.activeSlot];
+        bdrag = { pointerId:e.pointerId, kind:handle ? handle.dataset.boxHandle : 'move', sx:e.clientX, sy:e.clientY, rect:rc, start:{nx:b.nx, ny:b.ny, nw:b.nw, nh:b.nh} };
+        try{ boxOverlay.setPointerCapture(e.pointerId); }catch(err){}
+      });
+      boxOverlay.addEventListener('pointermove', e => {
+        if(!bdrag || e.pointerId !== bdrag.pointerId) return;
+        const w = bdrag.rect.width, h = bdrag.rect.height; if(!w || !h) return;
+        const dx = (e.clientX - bdrag.sx) / w, dy = (e.clientY - bdrag.sy) / h;
+        const st = bdrag.start; const b = boxList(tpl())[state.activeSlot];
+        let nx = st.nx, ny = st.ny, nw = st.nw, nh = st.nh;
+        if(bdrag.kind === 'move'){
+          nx = clamp01(st.nx + dx, 0, 1 - st.nw);
+          ny = clamp01(st.ny + dy, 0, 1 - st.nh);
+        } else {
+          let left = st.nx, top = st.ny, right = st.nx + st.nw, bottom = st.ny + st.nh;
+          const MIN = 0.08;
+          if(bdrag.kind.indexOf('w') >= 0) left = clamp01(left + dx, 0, right - MIN);
+          if(bdrag.kind.indexOf('e') >= 0) right = clamp01(right + dx, left + MIN, 1);
+          if(bdrag.kind.indexOf('n') >= 0) top = clamp01(top + dy, 0, bottom - MIN);
+          if(bdrag.kind.indexOf('s') >= 0) bottom = clamp01(bottom + dy, top + MIN, 1);
+          nx = left; ny = top; nw = right - left; nh = bottom - top;
+        }
+        Object.assign(b, {nx, ny, nw, nh});
+        renderAll();
+      });
+      const bend = e => { if(bdrag && e.pointerId === bdrag.pointerId) bdrag = null; };
+      boxOverlay.addEventListener('pointerup', bend);
+      boxOverlay.addEventListener('pointercancel', bend);
+    }
+    window.addEventListener('resize', placeBoxOverlay);
 
     $('#tpl-file').addEventListener('change', e => {
       const f = e.target.files && e.target.files[0];

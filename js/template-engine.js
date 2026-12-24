@@ -224,30 +224,42 @@ window.TPL_ENGINE = (function(){
   }
 
   /* ---- 槽位照片 ---- */
+  function slotGeom(st, tpl, idx){
+    const g = tpl.slotsGeom[idx]; if(!g) return g;
+    const o = st.slotBoxes && st.slotBoxes[tpl.id] && st.slotBoxes[tpl.id][idx];
+    if(!o) return g;
+    return Object.assign({}, g, {nx:o.nx, ny:o.ny, nw:o.nw, nh:o.nh});
+  }
   function drawSlot(ctx, tpl, st, idx, w, h){
     const img = st.photos && st.photos[idx];
-    const g = tpl.slotsGeom[idx];
+    const g = slotGeom(st, tpl, idx);
     if(!g) return;
     const x = g.nx*w, y = g.ny*h, sw = g.nw*w, sh = g.nh*h;
+    const padj = (st.photoAdj && st.photoAdj[tpl.id] && st.photoAdj[tpl.id][idx]) || {};
+    const rawFrame = g.frame || '';
+    const borderOn = (padj.borderOn === undefined || padj.borderOn === null) ? !!rawFrame : !!padj.borderOn;
+    const frameType = borderOn ? (rawFrame || 'white') : '';
+    const frameW = (typeof padj.borderWidth === 'number' && isFinite(padj.borderWidth)) ? padj.borderWidth : (g.frameW != null ? g.frameW : 0.012);
+    const frameColor = /^#[0-9a-f]{6}$/i.test(padj.borderColor || '') ? padj.borderColor : '#fbfbf7';
+    const fg = Object.assign({}, g, {frame:frameType, frameW:frameW, _frameColor:frameColor});
     ctx.save();
     if(g.rot){ ctx.translate(x+sw/2, y+sh/2); ctx.rotate(g.rot*Math.PI/180); ctx.translate(-(x+sw/2), -(y+sh/2)); }
-    /* 相框 */
-    if(g.frame){
-      drawFrame(ctx, g, x, y, sw, sh, w);
+    /* 相框 / 描边（可在样式里开/关、调粗细和颜色） */
+    if(fg.frame){
+      drawFrame(ctx, fg, x, y, sw, sh, w);
     }
     if(!img) { ctx.restore(); return; }
     /* 裁剪 */
     const shape = g.shape || 'rect';
-    const pad = g.frame === 'polaroid' ? 0.045*sw : (g.frame ? g.frameW*w : 0);
+    const pad = fg.frame === 'polaroid' ? 0.045*sw : (fg.frame ? fg.frameW*w : 0);
     ctx.beginPath();
-    if(shape === 'circle'){ ctx.arc(x+sw/2, y+sh/2, Math.min(sw,sh)/2 - pad, 0, 7); }
-    else { roundRect(ctx, x+pad, y+pad, sw-2*pad, sh-2*pad, g.frame === 'polaroid' ? 0 : pad*0.6); }
+    if(shape === 'circle'){ ctx.arc(x+sw/2, y+sh/2, Math.max(1, Math.min(sw,sh)/2 - pad), 0, 7); }
+    else { roundRect(ctx, x+pad, y+pad, sw-2*pad, sh-2*pad, fg.frame === 'polaroid' ? 0 : pad*0.6); }
     ctx.clip();
 
     let source = img;
     const ho = halftoneOpts(tpl, st, idx);
     if(ho.on) source = halftoneFor(img, ho);
-    const padj = (st.photoAdj && st.photoAdj[tpl.id] && st.photoAdj[tpl.id][idx]) || {};
     ctx.filter = slotFilter(st, tpl, idx) + photoToneCss(padj);
     drawImageCover(ctx, source, x+pad, y+pad, sw-2*pad, sh-2*pad, padj.zoom || 1, padj.x || 0, padj.y || 0, !!padj.flipH, !!padj.flipV, padj.rotate || 0);
     ctx.filter = 'none';
@@ -257,7 +269,7 @@ window.TPL_ENGINE = (function(){
     ctx.save();
     if(g.frame === 'polaroid'){
       const fw = 0.05*sw, fb = 0.20*sh;
-      ctx.fillStyle = '#fbfbf7';
+      ctx.fillStyle = g._frameColor || '#fbfbf7';
       ctx.shadowColor = 'rgba(40,30,20,0.35)'; ctx.shadowBlur = 0.02*w; ctx.shadowOffsetY = 0.008*w;
       roundRect(ctx, x, y, sw, sh, 0.008*w); ctx.fill();
       ctx.shadowColor = 'transparent';
@@ -265,7 +277,7 @@ window.TPL_ENGINE = (function(){
     }
     if(g.frame === 'white' || g.frame === 'thin'){
       const bw = g.frameW*w;
-      ctx.fillStyle = '#fbfbf7';
+      ctx.fillStyle = g._frameColor || '#fbfbf7';
       ctx.shadowColor = 'rgba(30,25,15,0.3)'; ctx.shadowBlur = 0.015*w; ctx.shadowOffsetY = 0.006*w;
       roundRect(ctx, x-bw, y-bw, sw+2*bw, sh+2*bw, 0.006*w); ctx.fill();
       ctx.shadowColor = 'transparent';
