@@ -7,6 +7,8 @@ window.Library = (function(){
   let records = [];
   let objectUrls = [];
   let picker = null;
+  let libraryScroll = 0, libraryScrollTimer = 0;
+  try{ libraryScroll = Number(localStorage.getItem('filmlab-library-scroll-v1')) || 0; }catch(e){}
 
   function t(key, vars){ return I18N.t(key, vars); }
 
@@ -130,9 +132,10 @@ window.Library = (function(){
       objectUrls.push(url);
       const date = new Date(record.createdAt).toISOString();
       const dimensions = t('libraryDimension', { w:record.width || '?', h:record.height || '?' });
+      const dimAttr = (record.width && record.height) ? ` width="${record.width}" height="${record.height}"` : '';
       return `<article class="library-card" data-library-id="${record.id}">
         <div class="library-thumb">
-          <img src="${url}" alt="${Util.esc(record.name)}" loading="lazy">
+          <img src="${url}" alt="${Util.esc(record.name)}" loading="lazy"${dimAttr}>
         </div>
         <div class="library-card-body">
           <div class="library-name">${Util.esc(record.name)}</div>
@@ -256,7 +259,7 @@ window.Library = (function(){
     const dialog = $('#library-dialog');
     if(!dialog) return;
     const note = document.getElementById('library-pick-note'); if(note) note.hidden = !picker;
-    refresh();
+    refresh().then(function(){ requestAnimationFrame(function(){ const panel=dialog.querySelector('.library-panel'); if(panel) panel.scrollTop=libraryScroll; }); });
     if(!dialog.open) dialog.showModal();
   }
 
@@ -325,6 +328,8 @@ window.Library = (function(){
     });
     const dialog = $('#library-dialog');
     if(dialog){
+      const libraryPanel = dialog.querySelector('.library-panel');
+      if(libraryPanel) libraryPanel.addEventListener('scroll', function(){ libraryScroll=libraryPanel.scrollTop; clearTimeout(libraryScrollTimer); libraryScrollTimer=setTimeout(function(){ try{ localStorage.setItem('filmlab-library-scroll-v1', String(libraryScroll)); }catch(e){} },120); }, {passive:true});
       dialog.addEventListener('click', e => {
         if(e.target === dialog) close();
       });

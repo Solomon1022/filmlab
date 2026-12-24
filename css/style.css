@@ -2976,3 +2976,11 @@ input:focus-visible,
 /* QA 2026-12-24: English labels are wider; from 1181–1360 the topbar controls collided (e.g. 关于 vs English). */
 /* English topbar fits */
 @media (max-width:1360px){.tn-tagline{display:none}}
+
+/* ==== 本地图库 · 5 列自然比例错位瀑布流（桌面 5，平板 4，手机 2） ==== */
+.library-grid{display:block;column-count:5;column-gap:12px;grid-template-columns:none}
+.library-card{display:inline-block;width:100%;vertical-align:top;margin:0 0 12px;break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid}
+.library-thumb{aspect-ratio:auto;background:#D6CEC0}
+.library-thumb img{display:block;width:100%;height:auto;object-fit:initial}
+@media(max-width:900px){.library-grid{column-count:4}}
+@media(max-width:760px){.library-grid{column-count:2;column-gap:10px}.library-card{margin-bottom:10px}}
