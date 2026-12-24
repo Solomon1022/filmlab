@@ -105,13 +105,17 @@ window.TPL_ENGINE = (function(){
     const custom = st.bgCustom;
 
     if(tpl.id === 'split-v'){
-      drawPaperBg(ctx, w, h*0.50, tpl.topBg || 'paper', 11);
+      const topId = (st.bgBySlot && st.bgBySlot[tpl.id] && st.bgBySlot[tpl.id][0]) || tpl.topBg || 'paper';
+      const topBg = TPL_DATA.BACKGROUNDS.find(b => b.id === topId) || TPL_DATA.BACKGROUNDS[0];
+      paintBg(ctx, 0, 0, w, h*0.50, topBg, custom, 11);
       paintBg(ctx, 0, h*0.50, w, h*0.50, bg, custom, 12);
     } else if(tpl.id === 'split-h'){
-      drawPaperBg(ctx, w*0.50, h, tpl.leftBg || 'paper', 13);
+      const leftId = (st.bgBySlot && st.bgBySlot[tpl.id] && st.bgBySlot[tpl.id][0]) || tpl.leftBg || 'paper';
+      const leftBg = TPL_DATA.BACKGROUNDS.find(b => b.id === leftId) || TPL_DATA.BACKGROUNDS[0];
+      paintBg(ctx, 0, 0, w*0.50, h, leftBg, custom, 13);
       paintBg(ctx, w*0.50, 0, w*0.50, h, bg, custom, 14);
     } else if(tpl.id === 'grid4'){
-      drawPaperBg(ctx, w, h, 'paper', 15);
+      paintBg(ctx, 0, 0, w, h, bg, custom, 15);
       const cells = [[0,0],[0.5,0],[0,0.5],[0.5,0.5]];
       (tpl.cellBgs||[]).forEach((c, i)=>{
         if(!c) return;
@@ -119,7 +123,7 @@ window.TPL_ENGINE = (function(){
         if(cb) paintBg(ctx, cells[i][0]*w, cells[i][1]*h, w*0.5, h*0.5, cb, null, 16+i);
       });
     } else if(tpl.id === 'contact'){
-      drawPaperBg(ctx, w, h, 'dark', 17);
+      paintBg(ctx, 0, 0, w, h, bg, custom, 17);
     } else {
       paintBg(ctx, 0, 0, w, h, bg, custom, 18);
     }
@@ -131,10 +135,11 @@ window.TPL_ENGINE = (function(){
     if(bg.kind === 'img'){
       const img = bgImage(bg);
       if(img && img.complete && (img.naturalWidth || img.width)){ drawImageCover(ctx, img, x, y, w, h); }
-      else drawPaperBg(ctx, w, h, 'paper', seed);
+      else { ctx.translate(x, y); drawPaperBg(ctx, w, h, 'paper', seed); }
       ctx.restore();
       return;
     }
+    ctx.translate(x, y);
     drawPaperBg(ctx, w, h, bg.id, seed);
     ctx.restore();
   }

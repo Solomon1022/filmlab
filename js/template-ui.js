@@ -11,6 +11,7 @@ window.TemplateTheme = (function(){
     fonts: {},       /* tplId -> {key: fontId} */
     aligns: {},      /* tplId -> {key: align} */
     bg: {},          /* tplId -> bgId */
+    bgBySlot: {},    /* tplId -> {0: bgId} top/left background for split-v / split-h (per-photo) */
     filters: {},     /* slotIdx -> filterId */
     htBy: {},        /* tplId -> [ {on, density, ...} ] independent halftone setting per slot */
     activeSlot: 0,   /* slot selected in the 照片 tab / 样式 tab */
@@ -156,6 +157,7 @@ window.TemplateTheme = (function(){
     const t = tpl(); if(i < 0 || i >= t.slots) return;
     state.activeSlot = i;
     document.querySelectorAll('.tpl-slot').forEach((el,n) => el.classList.toggle('is-active', n === i));
+    buildBg();
     syncActivePhotoUI(); syncHalftoneUI(); syncTransformUI(); placeBoxOverlay();
   }
   function syncActivePhotoUI(){
@@ -455,14 +457,20 @@ window.TemplateTheme = (function(){
     const box = $('#tpl-bgrow'); if(!box) return;
     const t = tpl();
     const showBg = t.cat !== 'ins';
-    const bgHead = box.previousElementSibling, bgKick = bgHead && bgHead.previousElementSibling;
+    const bgHead = document.getElementById('tpl-bg-title'), bgKick = document.getElementById('tpl-bg-kicker'), bgNote = document.getElementById('tpl-bg-note');
     const dotCtl = document.getElementById('tpl-dot-controls');
     if(bgHead) bgHead.style.display = showBg ? '' : 'none';
     if(bgKick) bgKick.style.display = showBg ? '' : 'none';
+    if(bgNote) bgNote.style.display = showBg ? '' : 'none';
     // Halftone is now a per-photo toggle on every template, so keep its controls always available.
     if(dotCtl) dotCtl.style.display = '';
     if(!showBg){ box.innerHTML = ''; return; }
-    const cur = (state.bg && state.bg[t.id]) || t.bg;
+    const splitBgNow = (t.id === 'split-v' || t.id === 'split-h');
+    if(bgNote) bgNote.textContent = splitBgNow ? I18N.t('tplBgSplit', {n:state.activeSlot+1}) : I18N.t('tplBgShared');
+    const isSplitBg = (t.id === 'split-v' || t.id === 'split-h');
+    const splitTop = isSplitBg && state.activeSlot === 0;
+    const topDefault = t.id === 'split-v' ? (t.topBg || 'paper') : (t.leftBg || 'paper');
+    const cur = splitTop ? ((state.bgBySlot[t.id] && state.bgBySlot[t.id][0]) || topDefault) : ((state.bg && state.bg[t.id]) || t.bg);
     let html = TPL_DATA.BACKGROUNDS.map(b =>
       '<button type="button" class="tpl-bgchip' + (b.id === cur && !state.bgCustom ? ' sel' : '') + '" data-id="' + b.id + '"><span class="tpl-bgsw ' + b.id + '"></span>' + b.name[I18N.lang] + '</button>'
     ).join('');
@@ -471,7 +479,12 @@ window.TemplateTheme = (function(){
     box.querySelectorAll('.tpl-bgchip').forEach(chip => chip.addEventListener('click', () => {
       const id = chip.dataset.id;
       if(id === 'custom'){ $('#tpl-bg-file').click(); return; }
-      state.bg[t.id] = id; state.bgCustom = null; state.bgCustomFile = null; syncPhotoSetScalars();
+      if(isSplitBg && state.activeSlot === 0){
+        state.bgBySlot[t.id] = state.bgBySlot[t.id] || {}; state.bgBySlot[t.id][0] = id;
+      } else {
+        state.bg[t.id] = id;
+      }
+      state.bgCustom = null; state.bgCustomFile = null; syncPhotoSetScalars();
       buildBg(); renderAll();
     }));
   }
@@ -565,7 +578,7 @@ window.TemplateTheme = (function(){
       id, version:2, savedAt:Date.now(),
       texts:cloneData(state.texts[id] || {}), fonts:cloneData(state.fonts[id] || {}), aligns:cloneData(state.aligns[id] || {}),
       textScales:cloneData(state.textScales[id] || {}), textColors:cloneData(state.textColors[id] || {}), extraTexts:cloneData(state.extraTexts[id] || []),
-      bg:state.bg[id] || null, filters:cloneData(state.filters || {}),
+      bg:state.bg[id] || null, bgBySlot:cloneData(state.bgBySlot[id] || null), filters:cloneData(state.filters || {}),
       htBy:cloneData(state.htBy[id] || []), photoAdj:cloneData(state.photoAdj[id] || []), slotBoxes:cloneData(state.slotBoxes[id] || null),
       photos:files, bgCustomFile:state.bgCustomFile || null, activeSlot:state.activeSlot,
     };
@@ -579,6 +592,7 @@ window.TemplateTheme = (function(){
     state.textScales[id] = cloneData(rec.textScales || {}); state.textColors[id] = cloneData(rec.textColors || {});
     state.extraTexts[id] = cloneData(rec.extraTexts || []);
     if(rec.bg) state.bg[id] = rec.bg; else delete state.bg[id];
+    if(rec.bgBySlot) state.bgBySlot[id] = cloneData(rec.bgBySlot); else delete state.bgBySlot[id];
     state.htBy[id] = cloneData(rec.htBy || []); state.photoAdj[id] = cloneData(rec.photoAdj || []);
     if(rec.slotBoxes) state.slotBoxes[id] = cloneData(rec.slotBoxes); else delete state.slotBoxes[id];
     const ps = blankPhotoSet(); ps.filters = cloneData(rec.filters || {});
@@ -639,7 +653,7 @@ window.TemplateTheme = (function(){
     /* 重置当前版型（不影响其他已保存版型）：清掉这个版型的图片、文字、样式与已保存副本。 */
     const id = state.tplId;
     delete state.savedDesigns[id];
-    delete state.texts[id]; delete state.fonts[id]; delete state.aligns[id]; delete state.bg[id];
+    delete state.texts[id]; delete state.fonts[id]; delete state.aligns[id]; delete state.bg[id]; delete state.bgBySlot[id];
     delete state.htBy[id]; delete state.photoAdj[id]; delete state.textScales[id]; delete state.textColors[id]; delete state.extraTexts[id];
     delete state.slotBoxes[id];
     state.photoSets[id] = blankPhotoSet(); usePhotoSet();
