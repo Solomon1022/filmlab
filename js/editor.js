@@ -22,7 +22,6 @@ window.Editor = (function(){
     { file:'断虚线-横线.png', w:1117, h:622 },
     { file:'小方格.png', w:1112, h:621 },
     { file:'断虚线-竖线.png', w:313, h:617 },
-    { file:'Collective Intelligence.png', w:1254, h:1254 },
   ];
   const ownerStickerCache = new Map();
   function getOwnerSticker(file){
