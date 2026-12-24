@@ -122,7 +122,7 @@ window.TemplateTheme = (function(){
     const g = t.slotsGeom[i] || {};
     const a = (state.photoAdj[t.id] && state.photoAdj[t.id][i]) || {};
     const on = (a.borderOn === null || a.borderOn === undefined) ? !!g.frame : !!a.borderOn;
-    const width = (typeof a.borderWidth === 'number') ? a.borderWidth : (g.frameW != null ? g.frameW : 0.012);
+    const width = (typeof a.borderWidth === 'number') ? a.borderWidth : (g.frameW != null ? g.frameW : (g.frame === 'polaroid' ? 0.05 : 0.012));
     return {on, width, color:(/^#[0-9a-f]{6}$/i.test(a.borderColor||'') ? a.borderColor : '#fbfbf7'), polaroid:g.frame === 'polaroid'};
   }
   function syncTransformUI(){
