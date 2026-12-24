@@ -170,3 +170,40 @@
 
 .library-toolbar{flex-wrap:wrap}
 .library-archive-add{flex:none}
+
+/* 2026-12-24 · photo booth filter pickers for upload + edit */
+.booth-pick-block{margin:12px 0 16px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.booth-pick-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.booth-pick-head strong{font:700 12px "Noto Sans SC",system-ui,sans-serif;color:var(--ink)}
+.booth-pick-head span{font-size:11px;color:var(--red);font-weight:600}
+.booth-pick-block .capture-filter-grid{max-width:100%}
+
+/* 2026-12-24 · per-template saved designs + text size/color + extra text layers */
+.tpl-savebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 12px}
+.tpl-save-design{min-height:36px;padding:7px 16px;font-size:12px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);border-radius:999px}
+.tpl-save-design:hover{background:var(--red);border-color:var(--red);color:var(--paper)}
+.tpl-save-status{font-size:10px;color:var(--ink-soft);line-height:1.45}
+.tpl-text-style{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.tpl-text-size{display:flex;align-items:center;gap:6px;flex:1 1 190px;min-width:0;color:var(--ink-soft);font:600 10px "Noto Sans SC",system-ui,sans-serif}
+.tpl-text-size input{flex:1;min-width:60px;accent-color:var(--red)}
+.tpl-text-size output{width:36px;text-align:right;font-family:var(--mono);font-size:10px;color:var(--ink-soft)}
+.tpl-text-color-field{display:flex;align-items:center;gap:6px;color:var(--ink-soft);font:600 10px "Noto Sans SC",system-ui,sans-serif}
+.tpl-text-color-field input{width:36px;height:26px;padding:1px;border:1px solid var(--line);border-radius:5px;background:var(--card);cursor:pointer}
+.tpl-extra-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:20px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
+.tpl-extra-head h2{margin:4px 0 3px}
+.tpl-extra-head .tpl-dot-hint{margin:0}
+.tpl-add-text-btn{min-height:34px;padding:6px 12px;font-size:11px;flex:none}
+.tpl-extra-empty{margin:8px 0 0;color:var(--ink-soft);font-size:10px;line-height:1.6}
+.tpl-extra-item{margin:0 0 12px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.tpl-extra-item-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
+.tpl-extra-item-head b{font:600 10px var(--mono);letter-spacing:.04em;color:var(--red)}
+.tpl-extra-del{width:24px;height:24px;padding:0;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--ink-soft);cursor:pointer;font-size:15px;line-height:1}
+.tpl-extra-del:hover{border-color:var(--red);color:var(--red)}
+.tpl-extra-input{width:100%;min-height:48px;resize:vertical;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:400 12.5px "Noto Sans SC",system-ui,sans-serif;padding:7px 9px;outline:none}
+.tpl-extra-input:focus{border-color:var(--red);box-shadow:0 0 0 2px rgba(168,68,47,.1)}
+.tpl-extra-item .tpl-text-ops select{flex:1}
+.tpl-extra-color{width:36px;height:30px;padding:1px;border:1px solid var(--line);border-radius:5px;background:var(--card);flex:none;cursor:pointer}
+.tpl-extra-range{display:flex;align-items:center;gap:8px;margin-top:6px;color:var(--ink-soft);font:600 10px "Noto Sans SC",system-ui,sans-serif}
+.tpl-extra-range span{width:54px;white-space:nowrap}
+.tpl-extra-range input{flex:1;min-width:0;accent-color:var(--red)}
+.tpl-extra-range output{width:38px;text-align:right;font-family:var(--mono);font-size:10px;color:var(--ink-soft)}

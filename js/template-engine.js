@@ -300,18 +300,21 @@ window.TPL_ENGINE = (function(){
     if(cur) lines.push(cur);
     return lines.length ? lines : [''];
   }
+  function textScaleFor(st, tpl, key){ const v = st.textScales && st.textScales[tpl.id] && st.textScales[tpl.id][key]; return (typeof v === 'number' && isFinite(v) && v > 0) ? v : 1; }
+  function textColorFor(st, tpl, key, fallback){ const v = st.textColors && st.textColors[tpl.id] && st.textColors[tpl.id][key]; return /^#[0-9a-f]{6}$/i.test(v || '') ? v : fallback; }
   function drawText(ctx, t, tpl, st, w, h){
     const val = textValue(st, tpl, t);
     if(!val) return;
     const font = (st.fonts && st.fonts[tpl.id] && st.fonts[tpl.id][t.key]) || t.font || 'hand';
     const align = (st.aligns && st.aligns[tpl.id] && st.aligns[tpl.id][t.key]) || t.align || 'center';
-    const size = t.size * w;
+    const size = t.size * w * textScaleFor(st, tpl, t.key);
+    const color = textColorFor(st, tpl, t.key, t.color || '#2b211b');
     ctx.font = `${size}px ${fontCss(font)}`;
-    ctx.fillStyle = t.color || '#2b211b';
+    ctx.fillStyle = color;
     ctx.textBaseline = 'middle';
 
     if(t.arc){
-      drawArcText(ctx, val, t.arc, size, t.color || '#2b211b', align);
+      drawArcText(ctx, val, t.arc, size, color, align);
       return;
     }
     ctx.textAlign = align === 'center' ? 'center' : align;
@@ -322,6 +325,29 @@ window.TPL_ENGINE = (function(){
     lines.forEach((ln, i) => {
       const tx = align === 'center' ? t.nx*w + maxW/2 : align === 'right' ? t.nx*w + maxW : t.nx*w;
       ctx.fillText(ln, tx, startY + i*lh, maxW);
+    });
+  }
+  function drawExtraTexts(ctx, tpl, st, w, h){
+    const arr = (st.extraTexts && st.extraTexts[tpl.id]) || [];
+    arr.forEach(ex => {
+      const val = String(ex.text == null ? '' : ex.text); if(!val) return;
+      const size = Math.max(0.012, Math.min(0.2, ex.size || 0.04)) * w;
+      const align = ex.align || 'center';
+      const maxW = Math.max(0.05, ex.nw || 0.76) * w;
+      ctx.save();
+      ctx.font = size + 'px ' + fontCss(ex.font || 'hand');
+      ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(ex.color || '') ? ex.color : '#2b211b';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = align === 'center' ? 'center' : align;
+      const lines = wrapLines(ctx, val, maxW);
+      const lh = size * 1.25;
+      const startY = (ex.ny != null ? ex.ny : 0.15) * h - (lines.length - 1) * lh / 2;
+      const nx = ex.nx != null ? ex.nx : 0.12;
+      lines.forEach((ln, i) => {
+        const tx = align === 'center' ? nx*w + maxW/2 : align === 'right' ? nx*w + maxW : nx*w;
+        ctx.fillText(ln, tx, startY + i*lh, maxW);
+      });
+      ctx.restore();
     });
   }
   function drawArcText(ctx, val, arc, size, color){
@@ -461,18 +487,28 @@ window.TPL_ENGINE = (function(){
       roundRect(ctx, x, y, cw, mh, 0.02*w); ctx.fill();
       const s = mh*0.5;
       drawIcon(ctx, 'spinner', x + s, y + mh/2, s*0.9, '#f5f5f7');
-      ctx.fillStyle = '#f5f5f7';
-      ctx.font = `${(c.title.size || 0.024)*w}px ${fontCss('sans')}`;
+      ctx.fillStyle = textColorFor(st, tpl, c.title.key, '#f5f5f7');
+      ctx.font = `${(c.title.size || 0.024)*w*textScaleFor(st,tpl,c.title.key)}px ${fontCss((st.fonts&&st.fonts[tpl.id]&&st.fonts[tpl.id][c.title.key]) || c.title.font || 'sans')}`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       ctx.fillText(title, x + s*2.2, y + mh/2);
       ctx.restore();
       return;
     }
 
-    /* 内容高度估算 */
-    const titleSize = (c.title.size||0.035)*w;
-    const descSize = (c.desc? c.desc.size : 0.021)*w;
-    const btnSize = (c.btn? c.btn.size : 0.023)*w;
+    /* 内容高度估算（每个字段可单独调字号/颜色/字体） */
+    const cid = tpl.id;
+    const tKey = c.title.key, dKey = c.desc ? c.desc.key : '', bKey = c.btn ? c.btn.key : '';
+    const titleSize = (c.title.size||0.035)*w*textScaleFor(st,tpl,tKey);
+    const descSize = (c.desc? c.desc.size : 0.021)*w*(c.desc ? textScaleFor(st,tpl,dKey) : 1);
+    const btnSize = (c.btn? c.btn.size : 0.023)*w*(c.btn ? textScaleFor(st,tpl,bKey) : 1);
+    const titleFont = fontCss((st.fonts && st.fonts[cid] && st.fonts[cid][tKey]) || c.title.font || 'sans');
+    const descFont = c.desc ? fontCss((st.fonts && st.fonts[cid] && st.fonts[cid][dKey]) || c.desc.font || 'sans') : 'sans-serif';
+    const btnFont = c.btn ? fontCss((st.fonts && st.fonts[cid] && st.fonts[cid][bKey]) || c.btn.font || 'sans') : 'sans-serif';
+    const titleColor = textColorFor(st,tpl,tKey, c.dark ? '#f5f5f7' : '#1c1c1e');
+    const descColor = c.desc ? textColorFor(st,tpl,dKey, c.dark ? '#a7a7ad' : '#5c5c60') : '';
+    const btnColor = c.btn ? textColorFor(st,tpl,bKey, c.dark ? '#f5f5f7' : '#1c1c1e') : '';
+    const titleAlign = (st.aligns && st.aligns[cid] && st.aligns[cid][tKey]) || 'left';
+    const descAlign = c.desc ? ((st.aligns && st.aligns[cid] && st.aligns[cid][dKey]) || 'left') : 'left';
     const pad = 0.05*cw;
     const iconS = titleSize*1.5;
     const lines = Math.max(1, Math.ceil(desc.length / 42));
@@ -495,26 +531,30 @@ window.TPL_ENGINE = (function(){
     if(c.icon && c.icon !== 'none'){ drawIcon(ctx, c.icon, x + iconS*0.72, cy, iconS*0.72, ink); cy += iconS/2 + titleSize*0.9; }
     else cy += iconS*0.3;
 
-    ctx.fillStyle = ink;
-    ctx.font = `${titleSize}px ${fontCss(c.title.font || 'sans')}`;
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText(title, x + pad, cy, cw - 2*pad);
+    ctx.fillStyle = titleColor;
+    ctx.font = `${titleSize}px ${titleFont}`;
+    ctx.textAlign = titleAlign === 'center' ? 'center' : titleAlign; ctx.textBaseline = 'middle';
+    const titleX = titleAlign === 'center' ? x + cw/2 : titleAlign === 'right' ? x + cw - pad : x + pad;
+    ctx.fillText(title, titleX, cy, cw - 2*pad);
     cy += titleSize*1.5;
 
     if(desc){
-      ctx.fillStyle = sub;
-      ctx.font = `${descSize}px ${fontCss(c.desc.font || 'sans')}`;
+      ctx.fillStyle = descColor;
+      ctx.font = `${descSize}px ${descFont}`;
       const dl = wrapLines(ctx, desc, cw - 2*pad);
-      dl.forEach(ln => { ctx.fillText(ln, x + pad, cy, cw - 2*pad); cy += descSize*1.6; });
+      const descX = descAlign === 'center' ? x + cw/2 : descAlign === 'right' ? x + cw - pad : x + pad;
+      ctx.textAlign = descAlign === 'center' ? 'center' : descAlign;
+      dl.forEach(ln => { ctx.fillText(ln, descX, cy, cw - 2*pad); cy += descSize*1.6; });
     }
     if(btn){
       const bw = ctx.measureText(btn).width + btnSize*1.4;
       const bh = btnSize*2.0;
       cy += btnSize*0.6;
-      ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1.2, btnSize*0.08);
+      ctx.strokeStyle = btnColor; ctx.lineWidth = Math.max(1.2, btnSize*0.08);
       roundRect(ctx, x + pad, cy, bw, bh, bh*0.5); ctx.stroke();
-      ctx.fillStyle = ink;
-      ctx.font = `${btnSize}px ${fontCss(c.btn.font || 'sans')}`;
+      ctx.fillStyle = btnColor;
+      ctx.font = `${btnSize}px ${btnFont}`;
+      ctx.textAlign = 'center';
       ctx.fillText(btn, x + pad + bw/2, cy + bh/2, bw);
     }
     ctx.restore();
@@ -554,6 +594,7 @@ window.TPL_ENGINE = (function(){
     drawCard(ctx, tpl, st, w, h);
     (tpl.texts||[]).filter(t => !t.behind).forEach(t => drawText(ctx, t, tpl, st, w, h));
     drawDeco(ctx, tpl, st, w, h);
+    drawExtraTexts(ctx, tpl, st, w, h);
     drawFinish(ctx, w, h, tpl);
   }
 

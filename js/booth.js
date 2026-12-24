@@ -372,13 +372,13 @@ window.Booth = (function(){
     if(sel) sel.scrollIntoView({block:'nearest', inline:'center'});
   }
   function renderBoothFilters(){
-    const grids = [$('#booth-filter-grid'), $('#capture-filter-grid')].filter(Boolean);
+    const grids = ['#booth-filter-grid', '#capture-filter-grid', '#upload-filter-grid', '#edit-filter-grid'].map(q => $(q)).filter(Boolean);
     if(!grids.length) return;
     const html = boothFilterCardHTML(null) + FILTER_PRESETS.map(boothFilterCardHTML).join('');
     grids.forEach(grid => { grid.innerHTML = html; });
     const preset = filterOf(state.filterId);
-    const summary = $('#booth-filter-summary');
-    if(summary) summary.textContent = preset ? I18N.filterName(preset.id, preset.name) : t('filterNone');
+    const label = preset ? I18N.filterName(preset.id, preset.name) : t('filterNone');
+    ['#booth-filter-summary', '#upload-filter-summary', '#edit-filter-summary'].forEach(q => { const summary = $(q); if(summary) summary.textContent = label; });
     if($('#capture-filter-grid') && $('#capture-filter-grid').offsetParent !== null) requestAnimationFrame(scrollSelectedCaptureFilter);
   }
   function syncLiveFilter(){

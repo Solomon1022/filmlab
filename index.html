@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="css/style.css?v=8">
 <link rel="stylesheet" href="css/editor-enhance.css?v=6">
 <link rel="stylesheet" href="css/instagram.css?v=5">
-<link rel="stylesheet" href="css/templates.css?v=10">
+<link rel="stylesheet" href="css/templates.css?v=12">
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
@@ -322,6 +322,11 @@
         <div class="thumbs" id="thumbs"></div>
         <div class="up-meta" id="up-meta" style="display:none"></div>
 
+        <div class="booth-pick-block">
+          <div class="booth-pick-head"><strong data-i18n="filter">滤镜</strong><span id="upload-filter-summary"></span></div>
+          <div class="capture-filter-grid" id="upload-filter-grid" role="group" aria-label="照片条滤镜" data-i18n-aria="captureFilterAria"></div>
+        </div>
+
         <div class="actions">
           <button type="button" class="btn btn-primary btn-lg" id="up-done" data-action="up-done" disabled>
             <span data-i18n="enterLayout">Continue to layout</span>
@@ -412,6 +417,11 @@
                 <label class="toggle"><input type="checkbox" id="tg-header" checked><span class="sw"></span><span data-i18n="headerToggle">Date header</span></label>
                 <label class="toggle"><input type="checkbox" id="tg-grain" checked><span class="sw"></span><span data-i18n="grainToggle">Film grain</span></label>
               </div>
+            </div>
+
+            <div class="card booth-pick-block" id="edit-filter-panel">
+              <div class="booth-pick-head"><strong data-i18n="filter">滤镜</strong><span id="edit-filter-summary"></span></div>
+              <div class="capture-filter-grid" id="edit-filter-grid" role="group" aria-label="照片条滤镜" data-i18n-aria="captureFilterAria"></div>
             </div>
 
             <div class="actions">
@@ -705,6 +715,10 @@
           <div class="tpl-resizer" data-tpl-resize="right" role="separator" aria-orientation="vertical" tabindex="0" aria-label="调整设置栏宽度" title="拖动调整宽度 · 双击复位"></div>
 
           <aside class="ig-control-panel tpl-controls" aria-label="模板设置">
+            <div class="tpl-savebar">
+              <button type="button" class="ig-btn tpl-save-design" id="tpl-save-design" data-i18n="tplSaveDesign">保存这个版型</button>
+              <span class="tpl-save-status" id="tpl-save-status" role="status"></span>
+            </div>
             <div class="tpl-ctabs" role="tablist" aria-label="模板设置分类">
               <button type="button" class="tpl-ctab sel" role="tab" aria-selected="true" data-tpltab="photos"><span data-i18n="tplPhotosTitle">照片</span><span class="tpl-ctab-count" id="tpl-photo-progress"></span></button>
               <button type="button" class="tpl-ctab" role="tab" aria-selected="false" data-tpltab="style"><span data-i18n="tplStyleTab">样式</span></button>
@@ -844,6 +858,15 @@
 
             <div class="tpl-cpane" data-tplpane="text" role="tabpanel">
               <div class="tpl-texts" id="tpl-texts"></div>
+              <div class="tpl-extra-head">
+                <div>
+                  <div class="igpanel-kicker font-type">MORE TEXT</div>
+                  <h2 class="font-brand" data-i18n="tplExtraTitle">额外文字</h2>
+                  <p class="tpl-dot-hint" data-i18n="tplExtraHint">不限一条：添加的文字会盖在最上层，可单独调大小、颜色和位置。</p>
+                </div>
+                <button type="button" class="ig-btn tpl-add-text-btn" id="tpl-add-text" data-i18n="tplAddText">＋ 添加文字</button>
+              </div>
+              <div class="tpl-extra-list" id="tpl-extra-texts"></div>
             </div>
 
             <div class="ig-submit-row">
@@ -898,16 +921,16 @@
 
 <script src="js/data.js?v=3"></script>
 <script src="js/util.js?v=2"></script>
-<script src="js/i18n.js?v=15"></script>
+<script src="js/i18n.js?v=17"></script>
 <script src="js/library.js?v=6"></script>
-<script src="js/booth.js?v=9"></script>
+<script src="js/booth.js?v=10"></script>
 <script src="js/editor.js?v=25"></script>
 <script src="js/instagram.js?v=7"></script>
 <script src="js/templates.js?v=2"></script>
-<script src="js/template-engine.js?v=7"></script>
+<script src="js/template-engine.js?v=8"></script>
 <script src="js/predict.js?v=1"></script>
 <script src="js/template-samples.js?v=1"></script>
-<script src="js/template-ui.js?v=12"></script>
+<script src="js/template-ui.js?v=15"></script>
 <script src="js/main.js?v=3"></script>
 <script src="js/export.js?v=5"></script>
 <script src="js/pwa.js?v=2" defer></script>

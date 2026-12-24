@@ -16,6 +16,13 @@ window.TemplateTheme = (function(){
     activeSlot: 0,   /* slot selected in the 照片 tab / 样式 tab */
     photoAdj: {},    /* tplId -> [{zoom:1, x:0, y:0}] independent photo scale/pan per slot */
     bgCustom: null,
+    bgCustomFile: null,  /* File for restoring a custom background */
+    photoFiles: {},      /* slotIdx -> original File for the active template */
+    photoSets: {},       /* tplId -> {photos,names,filters,photoFiles,bgCustom,bgCustomFile} */
+    savedDesigns: {},    /* tplId -> saved design record loaded from IndexedDB */
+    textScales: {},      /* tplId -> { key: font-size scale (1 = default) } */
+    textColors: {},      /* tplId -> { key: '#hex' } */
+    extraTexts: {},      /* tplId -> [ {id,text,nx,ny,nw,size,color,font,align} ] */
     predicted: false,
     userPicked: false,
   };
@@ -61,6 +68,20 @@ window.TemplateTheme = (function(){
   }
 
   function t(key, vars){ return I18N.t(key, vars); }
+
+  /* ---------------- 每个版型各自的一组图片 / 滤镜 / 自定义背景 ---------------- */
+  function blankPhotoSet(){ return { photos:{}, names:{}, filters:{}, photoFiles:{}, bgCustom:null, bgCustomFile:null }; }
+  function usePhotoSet(){
+    let ps=state.photoSets[state.tplId];
+    if(!ps){ ps=blankPhotoSet(); state.photoSets[state.tplId]=ps; }
+    state.photos=ps.photos; state.names=ps.names; state.filters=ps.filters; state.photoFiles=ps.photoFiles || (ps.photoFiles={}); state.bgCustom=ps.bgCustom || null; state.bgCustomFile=ps.bgCustomFile || null;
+    return ps;
+  }
+  function syncPhotoSetScalars(){
+    const ps=state.photoSets[state.tplId]; if(!ps) return;
+    ps.bgCustom=state.bgCustom; ps.bgCustomFile=state.bgCustomFile;
+  }
+  usePhotoSet();
 
   /* ---------------- 每张照片独立的波点设置 ---------------- */
   function htList(t){
@@ -178,15 +199,7 @@ window.TemplateTheme = (function(){
         '<em class="tpl-rec" hidden>' + (I18N.lang === 'zh' ? '推荐' : 'PICK') + '</em></button>';
     }).join('');
     gal.querySelectorAll('.tpl-chip').forEach(chip => {
-      chip.addEventListener('click', () => {
-        state.tplId = chip.dataset.id;
-        state.userPicked = true;
-        state.activeSlot = 0;
-        buildSlots(); buildTexts(); buildBg();
-        syncHalftoneUI(); syncTransformUI();
-        say('');
-        renderAll();
-      });
+      chip.addEventListener('click', () => switchTemplate(chip.dataset.id));
     });
   }
 
@@ -233,7 +246,7 @@ window.TemplateTheme = (function(){
     box.querySelectorAll('.tpl-slot-pick').forEach(b => b.addEventListener('click', () => pickPhoto(parseInt(b.dataset.slot, 10))));
     box.querySelectorAll('.tpl-slot-del').forEach(b => b.addEventListener('click', () => {
       const si = parseInt(b.dataset.slot, 10);
-      delete state.photos[si]; delete state.names[si];
+      delete state.photos[si]; delete state.names[si]; delete state.photoFiles[si];
       buildSlots(); renderAll();
     }));
     box.querySelectorAll('.tpl-slot-filter').forEach(s => s.addEventListener('change', () => {
@@ -268,12 +281,8 @@ window.TemplateTheme = (function(){
     img.onload = () => {
       state.photos[slotIdx] = img;
       state.names[slotIdx] = file.name || '';
-      if(!state.predicted && !state.userPicked && Object.keys(state.photos).length === 1){
-        state.predicted = true;
-        const best = TPL_PREDICT.rank(state)[0];
-        state.tplId = best;
-        say(I18N.lang === 'zh' ? '已按照片自动推荐「' + tpl().name.zh + '」，可随时切换' : 'Auto-picked “' + tpl().name.en + '” — switch anytime');
-      }
+      state.photoFiles[slotIdx] = file;
+      /* 2026-12-24: 不再自动跳到“系统提示”等推荐版型。推荐徽标仍保留，但选图不会改变当前版型。 */
       state.activeSlot = Math.min(slotIdx, tpl().slots - 1);
       buildSlots(); buildTexts(); buildBg(); buildGallery(); syncHalftoneUI(); syncTransformUI(); renderAll();
     };
@@ -300,6 +309,9 @@ window.TemplateTheme = (function(){
       const val = (state.texts[t.id] && state.texts[t.id][f.key] !== undefined) ? state.texts[t.id][f.key] : (f.def[I18N.lang] || '');
       const font = (state.fonts[t.id] && state.fonts[t.id][f.key]) || f.font || 'hand';
       const align = (state.aligns[t.id] && state.aligns[t.id][f.key]) || f.align || 'left';
+      const scale = (state.textScales[t.id] && state.textScales[t.id][f.key] != null) ? state.textScales[t.id][f.key] : 1;
+      const color = (state.textColors[t.id] && state.textColors[t.id][f.key]) || f.color || '#2b211b';
+      const scalePct = Math.round(scale*100);
       const wrap = document.createElement('div');
       wrap.className = 'tpl-text-item';
       const label = f.label ? f.label[I18N.lang] : f.key;
@@ -313,6 +325,10 @@ window.TemplateTheme = (function(){
           '<select class="tpl-text-align" data-key="' + f.key + '" aria-label="align">' +
             ['left','center','right'].map(a => '<option value="' + a + '"' + (a === align ? ' selected' : '') + '>' + (I18N.lang==='zh' ? ({left:'左对齐',center:'居中',right:'右对齐'}[a]) : a) + '</option>').join('') +
           '</select>' +
+        '</div>' +
+        '<div class="tpl-text-style">' +
+          '<label class="tpl-text-size"><span>' + I18N.t('tplTextSize') + '</span><input type="range" class="tpl-text-scale" data-key="' + f.key + '" min="60" max="220" step="5" value="' + scalePct + '" aria-label="' + label + ' ' + I18N.t('tplTextSize') + '"><output>' + scalePct + '%</output></label>' +
+          '<label class="tpl-text-color-field"><span>' + I18N.t('tplTextColor') + '</span><input type="color" class="tpl-text-color" data-key="' + f.key + '" value="' + color + '" aria-label="' + label + ' ' + I18N.t('tplTextColor') + '"></label>' +
         '</div>';
       box.appendChild(wrap);
     });
@@ -328,7 +344,67 @@ window.TemplateTheme = (function(){
       (state.aligns[t.id] = state.aligns[t.id] || {})[s.dataset.key] = s.value;
       renderAll();
     }));
+    box.querySelectorAll('.tpl-text-scale').forEach(inp => inp.addEventListener('input', () => {
+      const sc = Number(inp.value) / 100;
+      (state.textScales[t.id] = state.textScales[t.id] || {})[inp.dataset.key] = sc;
+      const out = inp.parentElement && inp.parentElement.querySelector('output'); if(out) out.textContent = Math.round(sc*100) + '%';
+      renderAll();
+    }));
+    box.querySelectorAll('.tpl-text-color').forEach(inp => inp.addEventListener('input', () => {
+      (state.textColors[t.id] = state.textColors[t.id] || {})[inp.dataset.key] = inp.value;
+      renderAll();
+    }));
+    buildExtraTexts();
   }
+
+  function extraList(t){
+    t = t || tpl();
+    if(!Array.isArray(state.extraTexts[t.id])) state.extraTexts[t.id] = [];
+    return state.extraTexts[t.id];
+  }
+  function addExtraText(){
+    const t = tpl(), list = extraList(t);
+    const n = list.length;
+    const text = I18N.lang === 'zh' ? '新文字' : 'New text';
+    const uid = 'x' + Date.now().toString(36) + Math.floor(Math.random()*1000).toString(36);
+    list.push({ id:uid, text:text, nx:0.10, ny:Math.min(0.82, 0.16 + (n % 6)*0.09), nw:0.80, size:0.045, color:(t.cat === 'ins' ? '#ffffff' : '#2b211b'), font:'hand', align:'center' });
+    buildExtraTexts(); renderAll();
+  }
+  function buildExtraTexts(){
+    const box = document.getElementById('tpl-extra-texts'); if(!box) return;
+    const t = tpl(), list = extraList(t);
+    if(!list.length){ box.innerHTML = '<p class="tpl-extra-empty">' + I18N.t('tplExtraEmpty') + '</p>'; return; }
+    box.innerHTML = list.map((ex, i) => {
+      const eid = Util.esc(ex.id);
+      const font = ex.font || 'hand';
+      const align = ex.align || 'center';
+      const sz = Math.round((ex.size == null ? 0.045 : ex.size)*1000);
+      const nx = Math.round((ex.nx == null ? 0.10 : ex.nx)*100);
+      const ny = Math.round((ex.ny == null ? 0.16 : ex.ny)*100);
+      return '<div class="tpl-extra-item" data-exid="' + eid + '">' +
+        '<div class="tpl-extra-item-head"><b>' + (I18N.lang === 'zh' ? '额外文字 ' : 'Extra text ') + (i+1) + '</b><button type="button" class="tpl-extra-del" data-exid="' + eid + '" title="' + I18N.t('remove') + '">×</button></div>' +
+        '<textarea class="tpl-extra-input" rows="2" maxlength="260" placeholder="' + I18N.t('tplExtraPlaceholder') + '">' + Util.esc(ex.text || '') + '</textarea>' +
+        '<div class="tpl-text-ops">' +
+          '<select class="tpl-extra-font" aria-label="font">' + TPL_DATA.FONTS.map(x => '<option value="' + x.id + '"' + (x.id === font ? ' selected' : '') + '>' + x.name[I18N.lang] + '</option>').join('') + '</select>' +
+          '<select class="tpl-extra-align" aria-label="align">' + ['left','center','right'].map(a => '<option value="' + a + '"' + (a === align ? ' selected' : '') + '>' + (I18N.lang==='zh' ? ({left:'左对齐',center:'居中',right:'右对齐'}[a]) : a) + '</option>').join('') + '</select>' +
+          '<input type="color" class="tpl-extra-color" value="' + (ex.color || '#2b211b') + '" aria-label="' + I18N.t('tplTextColor') + '">' +
+        '</div>' +
+        '<div class="tpl-extra-range"><span>' + I18N.t('tplTextSize') + '</span><input type="range" class="tpl-extra-size" min="15" max="140" step="5" value="' + sz + '"><output>' + (sz/10) + '%</output></div>' +
+        '<div class="tpl-extra-range"><span>' + I18N.t('tplPhotoX') + '</span><input type="range" class="tpl-extra-x" min="0" max="60" step="1" value="' + nx + '"><output>' + nx + '%</output></div>' +
+        '<div class="tpl-extra-range"><span>' + I18N.t('tplPhotoY') + '</span><input type="range" class="tpl-extra-y" min="5" max="95" step="1" value="' + ny + '"><output>' + ny + '%</output></div>' +
+      '</div>';
+    }).join('');
+    const lookup = id => list.find(ex => ex.id === id);
+    box.querySelectorAll('.tpl-extra-input').forEach(ta => ta.addEventListener('input', () => { const ex = lookup(ta.closest('.tpl-extra-item').dataset.exid); if(ex){ ex.text = ta.value; renderAll(); } }));
+    box.querySelectorAll('.tpl-extra-font').forEach(sel => sel.addEventListener('change', () => { const ex = lookup(sel.closest('.tpl-extra-item').dataset.exid); if(ex){ ex.font = sel.value; renderAll(); } }));
+    box.querySelectorAll('.tpl-extra-align').forEach(sel => sel.addEventListener('change', () => { const ex = lookup(sel.closest('.tpl-extra-item').dataset.exid); if(ex){ ex.align = sel.value; renderAll(); } }));
+    box.querySelectorAll('.tpl-extra-color').forEach(inp => inp.addEventListener('input', () => { const ex = lookup(inp.closest('.tpl-extra-item').dataset.exid); if(ex){ ex.color = inp.value; renderAll(); } }));
+    box.querySelectorAll('.tpl-extra-size').forEach(inp => inp.addEventListener('input', () => { const ex = lookup(inp.closest('.tpl-extra-item').dataset.exid); if(ex){ ex.size = Number(inp.value)/1000; const o = inp.parentElement.querySelector('output'); if(o) o.textContent = (Number(inp.value)/10)+'%'; renderAll(); } }));
+    box.querySelectorAll('.tpl-extra-x').forEach(inp => inp.addEventListener('input', () => { const ex = lookup(inp.closest('.tpl-extra-item').dataset.exid); if(ex){ ex.nx = Number(inp.value)/100; const o = inp.parentElement.querySelector('output'); if(o) o.textContent = inp.value+'%'; renderAll(); } }));
+    box.querySelectorAll('.tpl-extra-y').forEach(inp => inp.addEventListener('input', () => { const ex = lookup(inp.closest('.tpl-extra-item').dataset.exid); if(ex){ ex.ny = Number(inp.value)/100; const o = inp.parentElement.querySelector('output'); if(o) o.textContent = inp.value+'%'; renderAll(); } }));
+    box.querySelectorAll('.tpl-extra-del').forEach(btn => btn.addEventListener('click', () => { const id = btn.dataset.exid; const i = list.findIndex(ex => ex.id === id); if(i >= 0) list.splice(i,1); buildExtraTexts(); renderAll(); }));
+  }
+
   function setText(id, key, val){
     if(!state.texts[id]) state.texts[id] = {};
     state.texts[id][key] = val;
@@ -355,7 +431,7 @@ window.TemplateTheme = (function(){
     box.querySelectorAll('.tpl-bgchip').forEach(chip => chip.addEventListener('click', () => {
       const id = chip.dataset.id;
       if(id === 'custom'){ $('#tpl-bg-file').click(); return; }
-      state.bg[t.id] = id; state.bgCustom = null;
+      state.bg[t.id] = id; state.bgCustom = null; state.bgCustomFile = null; syncPhotoSetScalars();
       buildBg(); renderAll();
     }));
   }
@@ -402,11 +478,132 @@ window.TemplateTheme = (function(){
     const el = $('#tpl-msg');
     if(el){ el.textContent = msg || ''; clearTimeout(say._t); say._t = setTimeout(() => { el.textContent = ''; }, 6000); }
   }
+  /* ---------------- 每个版型一套设计：保存 / 自动恢复（IndexedDB） ---------------- */
+  const DESIGN_DB = 'filmlab-template-designs', DESIGN_STORE = 'designs', LAST_TEMPLATE_KEY = 'filmlab-tpl-last-v1';
+  let designDbPromise = null, designsLoading = null;
+  function designDb(){
+    if(!window.indexedDB) return Promise.reject(new Error('IndexedDB unavailable'));
+    if(designDbPromise) return designDbPromise;
+    designDbPromise = new Promise((resolve,reject) => {
+      const rq = indexedDB.open(DESIGN_DB, 1);
+      rq.onupgradeneeded = () => { const db = rq.result; if(!db.objectStoreNames.contains(DESIGN_STORE)) db.createObjectStore(DESIGN_STORE, {keyPath:'id'}); };
+      rq.onsuccess = () => resolve(rq.result);
+      rq.onerror = () => reject(rq.error || new Error('IndexedDB error'));
+    });
+    return designDbPromise;
+  }
+  function getAllDesigns(){
+    return designDb().then(db => new Promise((resolve,reject) => {
+      const req = db.transaction(DESIGN_STORE, 'readonly').objectStore(DESIGN_STORE).getAll();
+      req.onsuccess = () => resolve(req.result || []); req.onerror = () => reject(req.error);
+    }));
+  }
+  function putDesign(rec){
+    return designDb().then(db => new Promise((resolve,reject) => {
+      const tx = db.transaction(DESIGN_STORE, 'readwrite'); tx.objectStore(DESIGN_STORE).put(rec);
+      tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error);
+    }));
+  }
+  function deleteDesign(id){
+    return designDb().then(db => new Promise(resolve => {
+      const tx = db.transaction(DESIGN_STORE, 'readwrite'); tx.objectStore(DESIGN_STORE).delete(id);
+      tx.oncomplete = () => resolve(); tx.onerror = () => resolve(); tx.onabort = () => resolve();
+    })).catch(() => {});
+  }
+  function cloneData(v){ try{ return JSON.parse(JSON.stringify(v)); }catch(err){ return v; } }
+  function imageFromFile(file){
+    return new Promise(resolve => {
+      const url = URL.createObjectURL(file); const img = new Image();
+      img.onload = () => resolve(img); img.onerror = () => resolve(null); img.src = url;
+    });
+  }
+  function designRecord(){
+    const id = state.tplId;
+    const files = [];
+    Object.keys(state.photos).forEach(k => { const i = +k; if(state.photos[i] && state.photoFiles && state.photoFiles[i]) files.push({slot:i, file:state.photoFiles[i]}); });
+    return {
+      id, version:2, savedAt:Date.now(),
+      texts:cloneData(state.texts[id] || {}), fonts:cloneData(state.fonts[id] || {}), aligns:cloneData(state.aligns[id] || {}),
+      textScales:cloneData(state.textScales[id] || {}), textColors:cloneData(state.textColors[id] || {}), extraTexts:cloneData(state.extraTexts[id] || []),
+      bg:state.bg[id] || null, filters:cloneData(state.filters || {}),
+      htBy:cloneData(state.htBy[id] || []), photoAdj:cloneData(state.photoAdj[id] || []),
+      photos:files, bgCustomFile:state.bgCustomFile || null, activeSlot:state.activeSlot,
+    };
+  }
+  async function applySavedDesign(id){
+    const rec = state.savedDesigns && state.savedDesigns[id]; if(!rec) return false;
+    const tt = TPL_ENGINE.tplById(id); if(!tt) return false;
+    syncPhotoSetScalars();
+    state.tplId = id; state.userPicked = true;
+    state.texts[id] = cloneData(rec.texts || {}); state.fonts[id] = cloneData(rec.fonts || {}); state.aligns[id] = cloneData(rec.aligns || {});
+    state.textScales[id] = cloneData(rec.textScales || {}); state.textColors[id] = cloneData(rec.textColors || {});
+    state.extraTexts[id] = cloneData(rec.extraTexts || []);
+    if(rec.bg) state.bg[id] = rec.bg; else delete state.bg[id];
+    state.htBy[id] = cloneData(rec.htBy || []); state.photoAdj[id] = cloneData(rec.photoAdj || []);
+    const ps = blankPhotoSet(); ps.filters = cloneData(rec.filters || {});
+    state.photoSets[id] = ps; usePhotoSet();
+    for(const p of (rec.photos || [])){
+      if(!p || !p.file || p.slot < 0 || p.slot >= tt.slots) continue;
+      const img = await imageFromFile(p.file); if(!img) continue;
+      state.photos[p.slot] = img; state.names[p.slot] = p.file.name || ''; state.photoFiles[p.slot] = p.file;
+    }
+    if(rec.bgCustomFile){
+      const bi = await imageFromFile(rec.bgCustomFile);
+      if(bi){ state.bgCustom = bi; state.bgCustomFile = rec.bgCustomFile; ps.bgCustom = bi; ps.bgCustomFile = rec.bgCustomFile; }
+    }
+    state.activeSlot = Math.max(0, Math.min(rec.activeSlot || 0, tt.slots - 1));
+    buildSlots(); buildTexts(); buildBg(); buildGallery(); syncHalftoneUI(); syncTransformUI(); renderAll(); updateSaveStatus();
+    return true;
+  }
+  async function saveDesign(){
+    try{
+      const rec = designRecord(); await putDesign(rec);
+      state.savedDesigns[rec.id] = rec;
+      try{ localStorage.setItem(LAST_TEMPLATE_KEY, rec.id); }catch(err){}
+      updateSaveStatus();
+      Util.toast(I18N.lang === 'zh' ? ('已保存「' + tpl().name.zh + '」 · 切换版型不会覆盖它') : ('Saved “' + tpl().name.en + '” · switching templates will not overwrite it'));
+    }catch(err){ Util.toast(t('tplSaveFailed', { msg:(err && err.message) || String(err) })); }
+  }
+  function updateSaveStatus(){
+    const el = document.getElementById('tpl-save-status'); if(!el) return;
+    const n = Object.keys(state.savedDesigns || {}).length;
+    el.textContent = n ? (I18N.lang === 'zh' ? ('已保存 ' + n + ' 个版型 · 切回时自动恢复') : (n + ' saved layout' + (n === 1 ? '' : 's') + ' · restored when you switch back')) : (I18N.lang === 'zh' ? '每个版型单独保存，互不覆盖' : 'Save each layout separately — edits will not overwrite another');
+  }
+  function photoSetIsBlank(ps){ return !!ps && !Object.keys(ps.photos || {}).length && !Object.keys(ps.filters || {}).length && !ps.bgCustomFile; }
+  function switchTemplate(id){
+    if(!TPL_ENGINE.tplById(id) || id === state.tplId) return;
+    syncPhotoSetScalars();
+    state.tplId = id; state.activeSlot = 0; state.userPicked = true;
+    try{ localStorage.setItem(LAST_TEMPLATE_KEY, id); }catch(err){}
+    if(state.photoSets[id]){
+      usePhotoSet(); buildSlots(); buildTexts(); buildBg(); syncHalftoneUI(); syncTransformUI(); renderAll(); say(''); updateSaveStatus(); return;
+    }
+    if(state.savedDesigns && state.savedDesigns[id]){ applySavedDesign(id); return; }
+    usePhotoSet(); buildSlots(); buildTexts(); buildBg(); syncHalftoneUI(); syncTransformUI(); renderAll(); say(''); updateSaveStatus();
+  }
+  function loadSavedDesigns(){
+    if(designsLoading) return designsLoading;
+    designsLoading = getAllDesigns().then(list => {
+      (list || []).forEach(rec => { if(rec && rec.id) state.savedDesigns[rec.id] = rec; });
+      updateSaveStatus();
+      const initialId = state.tplId; let last = '';
+      try{ last = localStorage.getItem(LAST_TEMPLATE_KEY) || ''; }catch(err){}
+      const restoreId = (last && state.savedDesigns[last]) ? last : (state.savedDesigns[initialId] ? initialId : '');
+      if(restoreId) return applySavedDesign(restoreId).then(() => { if(restoreId !== initialId && state.photoSets[initialId] && photoSetIsBlank(state.photoSets[initialId])) delete state.photoSets[initialId]; });
+    }).catch(err => { console.warn('template designs unavailable', err); updateSaveStatus(); });
+    return designsLoading;
+  }
+
   function reset(){
-    state.photos = {}; state.texts = {}; state.fonts = {}; state.aligns = {}; state.bg = {};
-    state.filters = {}; state.bgCustom = null; state.predicted = false; state.userPicked = false; state.tplId = 'paper-collage';
-    state.names = {}; state.htBy = {}; state.activeSlot = 0;
-    buildSlots(); buildTexts(); buildBg(); buildGallery(); syncHalftoneUI(); syncTransformUI(); renderAll();
+    /* 重置当前版型（不影响其他已保存版型）：清掉这个版型的图片、文字、样式与已保存副本。 */
+    const id = state.tplId;
+    delete state.savedDesigns[id];
+    delete state.texts[id]; delete state.fonts[id]; delete state.aligns[id]; delete state.bg[id];
+    delete state.htBy[id]; delete state.photoAdj[id]; delete state.textScales[id]; delete state.textColors[id]; delete state.extraTexts[id];
+    state.photoSets[id] = blankPhotoSet(); usePhotoSet();
+    state.activeSlot = 0; state.predicted = false; state.userPicked = true;
+    buildSlots(); buildTexts(); buildBg(); buildGallery(); syncHalftoneUI(); syncTransformUI(); renderAll(); updateSaveStatus();
+    deleteDesign(id);
   }
 
   /* ---------------- 可拖动三栏宽度（像 DSH 里的分栏线） ---------------- */
@@ -474,6 +671,18 @@ window.TemplateTheme = (function(){
     document.querySelectorAll('.tpl-ctab').forEach(b => b.addEventListener('click', () => setTplTab(b.dataset.tpltab)));
     setTplTab('photos');
     initLayoutResizers();
+
+    const saveDesignBtn = document.getElementById('tpl-save-design');
+    if(saveDesignBtn) saveDesignBtn.addEventListener('click', saveDesign);
+    const addTextBtn = document.getElementById('tpl-add-text');
+    if(addTextBtn) addTextBtn.addEventListener('click', addExtraText);
+    document.addEventListener('keydown', e => {
+      if((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')){
+        const ve = document.getElementById('view-editor');
+        if(ve && ve.dataset.edtheme === 'template'){ e.preventDefault(); saveDesign(); }
+      }
+    });
+    updateSaveStatus();
 
     $('#tpl-export').addEventListener('click', () => {
       TPL_ENGINE.exportPNG($('#tpl-canvas'), state).then(() => Util.toast(t('exported')));
@@ -584,7 +793,7 @@ window.TemplateTheme = (function(){
       if(!f) return;
       const url = URL.createObjectURL(f);
       const img = new Image();
-      img.onload = () => { state.bgCustom = img; buildBg(); renderAll(); };
+      img.onload = () => { state.bgCustom = img; state.bgCustomFile = f; syncPhotoSetScalars(); buildBg(); renderAll(); };
       img.src = url;
     });
 
@@ -601,7 +810,7 @@ window.TemplateTheme = (function(){
     });
 
     document.addEventListener('filmlab:language', () => {
-      buildGallery(); buildSlots(); buildTexts(); buildBg(); syncHalftoneUI(); syncTransformUI(); renderAll();
+      buildGallery(); buildSlots(); buildTexts(); buildBg(); syncHalftoneUI(); syncTransformUI(); renderAll(); updateSaveStatus();
     });
   }
 
@@ -609,6 +818,7 @@ window.TemplateTheme = (function(){
     bind();
     renderAll();
     loadSamples();
+    loadSavedDesigns();
   }
 
   /* 照片库/归档选择器把图送进来时用 */
