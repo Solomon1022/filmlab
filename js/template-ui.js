@@ -25,6 +25,9 @@ window.TemplateTheme = (function(){
     textScales: {},      /* tplId -> { key: font-size scale (1 = default) } */
     textColors: {},      /* tplId -> { key: '#hex' } */
     extraTexts: {},      /* tplId -> [ {id,text,nx,ny,nw,size,color,font,align} ] */
+    textPos: {},         /* tplId -> { key: {nx,ny} } movable built-in text positions */
+    textHidden: {},      /* tplId -> { key: true } built-in texts deleted by user */
+    cardPos: {},         /* tplId -> {nx,ny} movable system-prompt card position */
     predicted: false,
     userPicked: false,
   };
@@ -152,6 +155,20 @@ window.TemplateTheme = (function(){
     const bW = document.getElementById('tpl-photo-border-width'); if(bW){ bW.value = Math.round(bs.width*1000); bW.disabled = !!bs.polaroid; }
     const bWv = document.getElementById('tpl-photo-border-width-val'); if(bWv) bWv.textContent = (bs.width*100).toFixed(1)+'%';
     const bC = document.getElementById('tpl-photo-border-color'); if(bC) bC.value = bs.color;
+    syncCardPosUI();
+  }
+  function syncCardPosUI(){
+    const t = tpl(); const box = document.getElementById('tpl-card-pos'); if(!box) return;
+    if(!t.card){ box.hidden = true; return; }
+    box.hidden = false;
+    const base = t.card.pos || {}; const ov = state.cardPos[t.id] || {};
+    const nx = (typeof ov.nx === 'number' ? ov.nx : base.nx) || 0;
+    const ny = (typeof ov.ny === 'number' ? ov.ny : base.ny) || 0;
+    const x = document.getElementById('tpl-card-x'), y = document.getElementById('tpl-card-y');
+    if(x){ x.value = Math.round(nx*100); }
+    if(y){ y.value = Math.round(ny*100); }
+    const xv = document.getElementById('tpl-card-x-val'); if(xv) xv.textContent = Math.round(nx*100) + '%';
+    const yv = document.getElementById('tpl-card-y-val'); if(yv) yv.textContent = Math.round(ny*100) + '%';
   }
   function selectSlot(i){
     const t = tpl(); if(i < 0 || i >= t.slots) return;
@@ -345,7 +362,8 @@ window.TemplateTheme = (function(){
   function buildTexts(){
     const box = $('#tpl-texts'); if(!box) return;
     const t = tpl();
-    const fields = (t.texts || []).concat(cardFields(t));
+    const cardKeys = {}; cardFields(t).forEach(x => { cardKeys[x.key] = true; });
+    const fields = (t.texts || []).concat(cardFields(t)).filter(f => !(state.textHidden[t.id] && state.textHidden[t.id][f.key]));
     box.innerHTML = '';
     fields.forEach(f => {
       const val = (state.texts[t.id] && state.texts[t.id][f.key] !== undefined) ? state.texts[t.id][f.key] : (f.def[I18N.lang] || '');
@@ -354,11 +372,19 @@ window.TemplateTheme = (function(){
       const scale = (state.textScales[t.id] && state.textScales[t.id][f.key] != null) ? state.textScales[t.id][f.key] : 1;
       const color = (state.textColors[t.id] && state.textColors[t.id][f.key]) || f.color || '#2b211b';
       const scalePct = Math.round(scale*100);
+      const label = f.label ? f.label[I18N.lang] : f.key;
+      const isCardField = !!cardKeys[f.key];
+      const tp = (state.textPos[t.id] && state.textPos[t.id][f.key]) || {};
+      const posX = Math.round(((tp.nx != null ? tp.nx : (f.nx != null ? f.nx : 0.5)) * 100));
+      const posY = Math.round(((tp.ny != null ? tp.ny : (f.ny != null ? f.ny : 0.5)) * 100));
+      const posHtml = isCardField ? '' :
+        '<div class="tpl-extra-range"><span>' + I18N.t('tplPhotoX') + '</span><input type="range" class="tpl-text-pos-x" data-key="' + f.key + '" min="0" max="90" step="1" value="' + posX + '" aria-label="' + label + ' ' + I18N.t('tplPhotoX') + '"><output>' + posX + '%</output></div>' +
+        '<div class="tpl-extra-range"><span>' + I18N.t('tplPhotoY') + '</span><input type="range" class="tpl-text-pos-y" data-key="' + f.key + '" min="0" max="95" step="1" value="' + posY + '" aria-label="' + label + ' ' + I18N.t('tplPhotoY') + '"><output>' + posY + '%</output></div>';
+      const delHtml = isCardField ? '' : '<button type="button" class="tpl-text-del" data-key="' + f.key + '" title="' + I18N.t('remove') + '" aria-label="' + label + ' ' + I18N.t('remove') + '">×</button>';
       const wrap = document.createElement('div');
       wrap.className = 'tpl-text-item';
-      const label = f.label ? f.label[I18N.lang] : f.key;
       wrap.innerHTML =
-        '<label class="tpl-text-label">' + label + '</label>' +
+        '<div class="tpl-text-labelrow"><label class="tpl-text-label">' + label + '</label>' + delHtml + '</div>' +
         '<textarea class="tpl-text-input" data-key="' + f.key + '" rows="2" maxlength="260">' + Util.esc(val) + '</textarea>' +
         '<div class="tpl-text-ops">' +
           '<select class="tpl-text-font" data-key="' + f.key + '" aria-label="font">' +
@@ -371,7 +397,7 @@ window.TemplateTheme = (function(){
         '<div class="tpl-text-style">' +
           '<label class="tpl-text-size"><span>' + I18N.t('tplTextSize') + '</span><input type="range" class="tpl-text-scale" data-key="' + f.key + '" min="60" max="220" step="5" value="' + scalePct + '" aria-label="' + label + ' ' + I18N.t('tplTextSize') + '"><output>' + scalePct + '%</output></label>' +
           '<label class="tpl-text-color-field"><span>' + I18N.t('tplTextColor') + '</span><input type="color" class="tpl-text-color" data-key="' + f.key + '" value="' + color + '" aria-label="' + label + ' ' + I18N.t('tplTextColor') + '"></label>' +
-        '</div>';
+        '</div>' + posHtml;
       box.appendChild(wrap);
     });
     box.querySelectorAll('.tpl-text-input').forEach(ta => ta.addEventListener('input', () => {
@@ -395,6 +421,24 @@ window.TemplateTheme = (function(){
     box.querySelectorAll('.tpl-text-color').forEach(inp => inp.addEventListener('input', () => {
       (state.textColors[t.id] = state.textColors[t.id] || {})[inp.dataset.key] = inp.value;
       renderAll();
+    }));
+    box.querySelectorAll('.tpl-text-pos-x').forEach(inp => inp.addEventListener('input', () => {
+      const t2 = tpl(); const key = inp.dataset.key;
+      (state.textPos[t2.id] = state.textPos[t2.id] || {});
+      state.textPos[t2.id][key] = Object.assign({}, state.textPos[t2.id][key] || {}, {nx:Number(inp.value)/100});
+      const out = inp.parentElement.querySelector('output'); if(out) out.textContent = inp.value + '%';
+      renderAll();
+    }));
+    box.querySelectorAll('.tpl-text-pos-y').forEach(inp => inp.addEventListener('input', () => {
+      const t2 = tpl(); const key = inp.dataset.key;
+      (state.textPos[t2.id] = state.textPos[t2.id] || {});
+      state.textPos[t2.id][key] = Object.assign({}, state.textPos[t2.id][key] || {}, {ny:Number(inp.value)/100});
+      const out = inp.parentElement.querySelector('output'); if(out) out.textContent = inp.value + '%';
+      renderAll();
+    }));
+    box.querySelectorAll('.tpl-text-del').forEach(btn => btn.addEventListener('click', () => {
+      const t2 = tpl(); (state.textHidden[t2.id] = state.textHidden[t2.id] || {})[btn.dataset.key] = true;
+      buildTexts(); renderAll();
     }));
     buildExtraTexts();
   }
@@ -564,6 +608,14 @@ window.TemplateTheme = (function(){
     })).catch(() => {});
   }
   function cloneData(v){ try{ return JSON.parse(JSON.stringify(v)); }catch(err){ return v; } }
+  function fileFromPublishedBlob(b){
+    if(!b || !b.__blob || !b.data) return null;
+    try{
+      const comma = String(b.data).indexOf(','); const bin = atob(String(b.data).slice(comma+1));
+      const bytes = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+      return new File([bytes], b.name || 'published-photo.jpg', {type:b.type || 'image/jpeg'});
+    }catch(err){ console.warn('published blob decode failed', err); return null; }
+  }
   function imageFromFile(file){
     return new Promise(resolve => {
       const url = URL.createObjectURL(file); const img = new Image();
@@ -578,6 +630,7 @@ window.TemplateTheme = (function(){
       id, version:2, savedAt:Date.now(),
       texts:cloneData(state.texts[id] || {}), fonts:cloneData(state.fonts[id] || {}), aligns:cloneData(state.aligns[id] || {}),
       textScales:cloneData(state.textScales[id] || {}), textColors:cloneData(state.textColors[id] || {}), extraTexts:cloneData(state.extraTexts[id] || []),
+      textPos:cloneData(state.textPos[id] || {}), textHidden:cloneData(state.textHidden[id] || {}), cardPos:cloneData(state.cardPos[id] || {}),
       bg:state.bg[id] || null, bgBySlot:cloneData(state.bgBySlot[id] || null), filters:cloneData(state.filters || {}),
       htBy:cloneData(state.htBy[id] || []), photoAdj:cloneData(state.photoAdj[id] || []), slotBoxes:cloneData(state.slotBoxes[id] || null),
       photos:files, bgCustomFile:state.bgCustomFile || null, activeSlot:state.activeSlot,
@@ -591,6 +644,7 @@ window.TemplateTheme = (function(){
     state.texts[id] = cloneData(rec.texts || {}); state.fonts[id] = cloneData(rec.fonts || {}); state.aligns[id] = cloneData(rec.aligns || {});
     state.textScales[id] = cloneData(rec.textScales || {}); state.textColors[id] = cloneData(rec.textColors || {});
     state.extraTexts[id] = cloneData(rec.extraTexts || []);
+    state.textPos[id] = cloneData(rec.textPos || {}); state.textHidden[id] = cloneData(rec.textHidden || {}); state.cardPos[id] = cloneData(rec.cardPos || {});
     if(rec.bg) state.bg[id] = rec.bg; else delete state.bg[id];
     if(rec.bgBySlot) state.bgBySlot[id] = cloneData(rec.bgBySlot); else delete state.bgBySlot[id];
     state.htBy[id] = cloneData(rec.htBy || []); state.photoAdj[id] = cloneData(rec.photoAdj || []);
@@ -598,11 +652,13 @@ window.TemplateTheme = (function(){
     const ps = blankPhotoSet(); ps.filters = cloneData(rec.filters || {});
     state.photoSets[id] = ps; usePhotoSet();
     for(const p of (rec.photos || [])){
+      if(p && p.file && p.file.__blob) p.file = fileFromPublishedBlob(p.file);
       if(!p || !p.file || p.slot < 0 || p.slot >= tt.slots) continue;
       const img = await imageFromFile(p.file); if(!img) continue;
       state.photos[p.slot] = img; state.names[p.slot] = p.file.name || ''; state.photoFiles[p.slot] = p.file;
     }
     if(rec.bgCustomFile){
+      if(rec.bgCustomFile.__blob) rec.bgCustomFile = fileFromPublishedBlob(rec.bgCustomFile);
       const bi = await imageFromFile(rec.bgCustomFile);
       if(bi){ state.bgCustom = bi; state.bgCustomFile = rec.bgCustomFile; ps.bgCustom = bi; ps.bgCustomFile = rec.bgCustomFile; }
     }
@@ -640,6 +696,8 @@ window.TemplateTheme = (function(){
     if(designsLoading) return designsLoading;
     designsLoading = getAllDesigns().then(list => {
       (list || []).forEach(rec => { if(rec && rec.id) state.savedDesigns[rec.id] = rec; });
+      const pub = (window.TPL_PUBLISHED_DESIGNS && window.TPL_PUBLISHED_DESIGNS.records) || [];
+      (pub || []).forEach(rec => { if(rec && rec.id && !state.savedDesigns[rec.id]) state.savedDesigns[rec.id] = rec; });
       updateSaveStatus();
       const initialId = state.tplId; let last = '';
       try{ last = localStorage.getItem(LAST_TEMPLATE_KEY) || ''; }catch(err){}
@@ -650,16 +708,14 @@ window.TemplateTheme = (function(){
   }
 
   function reset(){
-    /* 重置当前版型（不影响其他已保存版型）：清掉这个版型的图片、文字、样式与已保存副本。 */
+    /* 只清空当前编辑画布；绝不删除已保存的版型副本。 */
     const id = state.tplId;
-    delete state.savedDesigns[id];
     delete state.texts[id]; delete state.fonts[id]; delete state.aligns[id]; delete state.bg[id]; delete state.bgBySlot[id];
     delete state.htBy[id]; delete state.photoAdj[id]; delete state.textScales[id]; delete state.textColors[id]; delete state.extraTexts[id];
-    delete state.slotBoxes[id];
+    delete state.slotBoxes[id]; delete state.textPos[id]; delete state.textHidden[id]; delete state.cardPos[id];
     state.photoSets[id] = blankPhotoSet(); usePhotoSet();
     state.activeSlot = 0; state.predicted = false; state.userPicked = true;
     buildSlots(); buildTexts(); buildBg(); buildGallery(); syncHalftoneUI(); syncTransformUI(); renderAll(); updateSaveStatus();
-    deleteDesign(id);
   }
 
   /* ---------------- 可拖动三栏宽度（像 DSH 里的分栏线） ---------------- */
@@ -793,6 +849,10 @@ window.TemplateTheme = (function(){
     if(phBorderWidth) phBorderWidth.addEventListener('input', () => { activeAdj().borderWidth = Number(phBorderWidth.value) / 1000; syncTransformUI(); renderAll(); });
     const phBorderColor = document.getElementById('tpl-photo-border-color');
     if(phBorderColor) phBorderColor.addEventListener('input', () => { activeAdj().borderColor = phBorderColor.value; syncTransformUI(); renderAll(); });
+    [['tpl-card-x','nx'],['tpl-card-y','ny']].forEach(([id,key]) => {
+      const el = document.getElementById(id); if(!el) return;
+      el.addEventListener('input', () => { const t2 = tpl(); (state.cardPos[t2.id] = state.cardPos[t2.id] || {})[key] = Number(el.value)/100; syncCardPosUI(); renderAll(); });
+    });
     syncTransformUI();
 
     const tplCanvas = document.getElementById('tpl-canvas');

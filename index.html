@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="css/style.css?v=8">
 <link rel="stylesheet" href="css/editor-enhance.css?v=6">
 <link rel="stylesheet" href="css/instagram.css?v=5">
-<link rel="stylesheet" href="css/templates.css?v=13">
+<link rel="stylesheet" href="css/templates.css?v=14">
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
@@ -822,6 +822,21 @@
                 </div>
               </div>
 
+              <div class="tpl-card-pos" id="tpl-card-pos" hidden>
+                <div class="tpl-subhead" data-i18n="tplCardPosTitle">系统提示卡位置</div>
+                <div class="tpl-row">
+                  <label for="tpl-card-x" data-i18n="tplPhotoX">水平位置</label>
+                  <input type="range" id="tpl-card-x" min="0" max="90" step="1" value="0" data-i18n-aria="tplPhotoX">
+                  <output id="tpl-card-x-val" for="tpl-card-x">0%</output>
+                </div>
+                <div class="tpl-row">
+                  <label for="tpl-card-y" data-i18n="tplPhotoY">垂直位置</label>
+                  <input type="range" id="tpl-card-y" min="0" max="95" step="1" value="0" data-i18n-aria="tplPhotoY">
+                  <output id="tpl-card-y-val" for="tpl-card-y">0%</output>
+                </div>
+                <p class="tpl-bg-note" data-i18n="tplCardPosHint">移动整张系统提示卡：图标、标题、说明和按钮一起移动；不会改文字内容。</p>
+              </div>
+
               <div class="igpanel-kicker font-type" id="tpl-bg-kicker">BACKGROUND</div>
               <h2 class="font-brand" id="tpl-bg-title" data-i18n="tplBgTitle">背景</h2>
               <p class="tpl-bg-note" id="tpl-bg-note"></p>
@@ -944,16 +959,17 @@
 
 <script src="js/data.js?v=3"></script>
 <script src="js/util.js?v=2"></script>
-<script src="js/i18n.js?v=20"></script>
+<script src="js/i18n.js?v=21"></script>
 <script src="js/library.js?v=6"></script>
 <script src="js/booth.js?v=10"></script>
 <script src="js/editor.js?v=25"></script>
 <script src="js/instagram.js?v=7"></script>
 <script src="js/templates.js?v=3"></script>
-<script src="js/template-engine.js?v=11"></script>
+<script src="js/template-engine.js?v=12"></script>
 <script src="js/predict.js?v=1"></script>
 <script src="js/template-samples.js?v=2"></script>
-<script src="js/template-ui.js?v=19"></script>
+<script src="js/template-published-designs.js?v=1"></script>
+<script src="js/template-ui.js?v=21"></script>
 <script src="js/main.js?v=3"></script>
 <script src="js/export.js?v=5"></script>
 <script src="js/pwa.js?v=2" defer></script>

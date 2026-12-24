@@ -220,3 +220,12 @@
 .tpl-box-move{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:1px solid rgba(255,255,255,.7);border-radius:50%;background:rgba(33,28,24,.72);color:#fff7e8;font:400 19px/1 Arial,sans-serif;cursor:move;pointer-events:auto;touch-action:none}
 .tpl-box-move:hover{background:var(--red)}
 #tpl-photo-border-width:disabled{opacity:.35}
+
+/* movable system prompt card + built-in text delete/move controls */
+.tpl-bg-note{margin:-2px 0 9px;color:var(--ink-soft);font:400 11px/1.55 "Noto Sans SC",system-ui,sans-serif}
+.tpl-card-pos{padding:0 0 8px;border-bottom:1px solid var(--line);margin-bottom:13px}
+.tpl-card-pos[hidden]{display:none}
+.tpl-text-labelrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.tpl-text-labelrow .tpl-text-label{margin-bottom:0}
+.tpl-text-del{flex:none;width:22px;height:22px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink-soft);font:400 16px/1 Arial,sans-serif;cursor:pointer}
+.tpl-text-del:hover{border-color:var(--red);color:var(--red)}

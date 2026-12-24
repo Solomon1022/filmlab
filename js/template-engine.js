@@ -278,6 +278,7 @@ window.TPL_ENGINE = (function(){
       ctx.shadowColor = 'rgba(40,30,20,0.35)'; ctx.shadowBlur = 0.02*w; ctx.shadowOffsetY = 0.008*w;
       roundRect(ctx, x, y, sw, sh, 0.008*w); ctx.fill();
       ctx.shadowColor = 'transparent';
+      ctx.restore();
       return;
     }
     if(g.frame === 'white' || g.frame === 'thin'){
@@ -286,6 +287,7 @@ window.TPL_ENGINE = (function(){
       ctx.shadowColor = 'rgba(30,25,15,0.3)'; ctx.shadowBlur = 0.015*w; ctx.shadowOffsetY = 0.006*w;
       roundRect(ctx, x-bw, y-bw, sw+2*bw, sh+2*bw, 0.006*w); ctx.fill();
       ctx.shadowColor = 'transparent';
+      ctx.restore();
       return;
     }
     ctx.restore();
@@ -320,8 +322,12 @@ window.TPL_ENGINE = (function(){
   function textScaleFor(st, tpl, key){ const v = st.textScales && st.textScales[tpl.id] && st.textScales[tpl.id][key]; return (typeof v === 'number' && isFinite(v) && v > 0) ? v : 1; }
   function textColorFor(st, tpl, key, fallback){ const v = st.textColors && st.textColors[tpl.id] && st.textColors[tpl.id][key]; return /^#[0-9a-f]{6}$/i.test(v || '') ? v : fallback; }
   function drawText(ctx, t, tpl, st, w, h){
+    if(st.textHidden && st.textHidden[tpl.id] && st.textHidden[tpl.id][t.key]) return;
     const val = textValue(st, tpl, t);
     if(!val) return;
+    const tp = st.textPos && st.textPos[tpl.id] && st.textPos[tpl.id][t.key];
+    const tnx = (tp && typeof tp.nx === 'number') ? tp.nx : t.nx;
+    const tny = (tp && typeof tp.ny === 'number') ? tp.ny : t.ny;
     const font = (st.fonts && st.fonts[tpl.id] && st.fonts[tpl.id][t.key]) || t.font || 'hand';
     const align = (st.aligns && st.aligns[tpl.id] && st.aligns[tpl.id][t.key]) || t.align || 'center';
     const size = t.size * w * textScaleFor(st, tpl, t.key);
@@ -331,16 +337,17 @@ window.TPL_ENGINE = (function(){
     ctx.textBaseline = 'middle';
 
     if(t.arc){
-      drawArcText(ctx, val, t.arc, size, color, align);
+      const arc = tp ? Object.assign({}, t.arc, {cx:t.arc.cx + (tnx - t.nx)*w, cy:t.arc.cy + (tny - t.ny)*h}) : t.arc;
+      drawArcText(ctx, val, arc, size, color, align);
       return;
     }
     ctx.textAlign = align === 'center' ? 'center' : align;
     const maxW = t.nw * w;
     const lines = (t.wrap || val.length > 40) ? wrapLines(ctx, val, maxW) : [val];
     const lh = size * (t.lineH || 1.25);
-    const startY = t.ny*h - (lines.length-1)*lh/2;
+    const startY = tny*h - (lines.length-1)*lh/2;
     lines.forEach((ln, i) => {
-      const tx = align === 'center' ? t.nx*w + maxW/2 : align === 'right' ? t.nx*w + maxW : t.nx*w;
+      const tx = align === 'center' ? tnx*w + maxW/2 : align === 'right' ? tnx*w + maxW : tnx*w;
       ctx.fillText(ln, tx, startY + i*lh, maxW);
     });
   }
@@ -490,7 +497,7 @@ window.TPL_ENGINE = (function(){
   }
   function drawCard(ctx, tpl, st, w, h){
     const c = tpl.card; if(!c) return;
-    const pos = c.pos;
+    const pos = (st.cardPos && st.cardPos[tpl.id]) ? Object.assign({}, c.pos, st.cardPos[tpl.id]) : c.pos;
     const x = pos.nx*w, y = pos.ny*h, cw = pos.nw*w;
     const title = cardText(st, tpl, (c.title&&c.title.key), c.title ? c.title.def : '');
     const desc = c.desc ? cardText(st, tpl, c.desc.key, c.desc.def) : '';
@@ -527,9 +534,14 @@ window.TPL_ENGINE = (function(){
     const titleAlign = (st.aligns && st.aligns[cid] && st.aligns[cid][tKey]) || 'left';
     const descAlign = c.desc ? ((st.aligns && st.aligns[cid] && st.aligns[cid][dKey]) || 'left') : 'left';
     const pad = 0.05*cw;
+    const hasIcon = !!(c.icon && c.icon !== 'none');
     const iconS = titleSize*1.5;
-    const lines = Math.max(1, Math.ceil(desc.length / 42));
-    const chh = pad*1.1 + iconS + titleSize*1.5 + (desc ? lines*descSize*1.6 : 0) + (btn ? btnSize*2.6 : 0);
+    let descLines = [];
+    if(desc){ ctx.save(); ctx.font = `${descSize}px ${descFont}`; descLines = wrapLines(ctx, desc, cw - 2*pad); ctx.restore(); }
+    const descH = desc ? descLines.length*descSize*1.6 : 0;
+    const btnH = btn ? btnSize*2.6 : 0;
+    /* Use the same flow as the actual text placement below (it used to undercount by ~0.9 title + wrapped lines). */
+    const chh = pad*0.8 + (hasIcon ? iconS + titleSize*2.4 : iconS*0.8 + titleSize*1.5) + descH + btnH + pad*0.9;
 
     ctx.save();
     if(c.dark){
@@ -558,7 +570,7 @@ window.TPL_ENGINE = (function(){
     if(desc){
       ctx.fillStyle = descColor;
       ctx.font = `${descSize}px ${descFont}`;
-      const dl = wrapLines(ctx, desc, cw - 2*pad);
+      const dl = descLines;
       const descX = descAlign === 'center' ? x + cw/2 : descAlign === 'right' ? x + cw - pad : x + pad;
       ctx.textAlign = descAlign === 'center' ? 'center' : descAlign;
       dl.forEach(ln => { ctx.fillText(ln, descX, cy, cw - 2*pad); cy += descSize*1.6; });
