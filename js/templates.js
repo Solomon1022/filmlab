@@ -53,7 +53,7 @@ window.TPL_DATA = (function(){
     {
       id:'split-v', name:T('上下硬切','Split · V'), cat:'retro', ratio:[3,4], slots:2, bg:'palm',
       topBg:'paper', topBgFixed:true,
-      photoGrade:'moody', halftone:[0], bw:[1],
+      photoGrade:'moody', halftone:[0], bw:[],
       slotsGeom:[
         {nx:0.24, ny:0.045, nw:0.52, nh:0.36, rot:0},
         {nx:0.26, ny:0.60,  nw:0.48, nh:0.30, rot:0, frame:'white', frameW:0.012},
@@ -69,7 +69,7 @@ window.TPL_DATA = (function(){
     {
       id:'split-h', name:T('左右双栏','Split · H'), cat:'retro', ratio:[3,4], slots:2, bg:'palm',
       leftBg:'paper', leftBgFixed:true,
-      photoGrade:'moody', halftone:[0], bw:[1],
+      photoGrade:'moody', halftone:[0], bw:[],
       slotsGeom:[
         {nx:0.05,  ny:0.055, nw:0.40, nh:0.88, rot:0},
         {nx:0.535, ny:0.215, nw:0.42, nh:0.52, rot:0, frame:'white', frameW:0.011},
@@ -132,7 +132,7 @@ window.TPL_DATA = (function(){
     /* 7 · 暗房联系表（复古） */
     {
       id:'contact', name:T('暗房联系表','Contact Sheet'), cat:'retro', ratio:[1,1], slots:4, bg:'dark',
-      photoGrade:'bw', halftone:[0], bw:[0,1,2,3],
+      photoGrade:'none', halftone:[0], bw:[],
       slotsGeom:[
         {nx:0.06, ny:0.155, nw:0.40, nh:0.28, rot:0, frame:'thin', frameW:0.008},
         {nx:0.54, ny:0.155, nw:0.40, nh:0.28, rot:0, frame:'thin', frameW:0.008},

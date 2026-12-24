@@ -5,8 +5,8 @@ window.TPL_SAMPLES = {
     "assets/template-samples/example-08.jpg"
   ],
   "split-v": [
-    "assets/template-samples/example-02.jpg",
-    "assets/template-samples/example-06.jpg"
+    "assets/template-samples/example-18.jpg",
+    "assets/template-samples/example-19.jpg"
   ],
   "split-h": [
     "assets/template-samples/example-03.jpg",
